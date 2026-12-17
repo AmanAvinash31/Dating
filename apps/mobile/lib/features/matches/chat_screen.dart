@@ -52,6 +52,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _realtime.connect(
       matchId: widget.matchId,
       accessToken: token,
+      refreshAccessToken: ApiClient.instance.refreshSession,
       onMessage: (message) {
         if (!mounted) return;
         final exists = _messages.any((item) => item['id'] == message['id']);
