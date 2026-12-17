@@ -209,6 +209,51 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _reportUser() async {
+    const categories = [
+      'harassment',
+      'scam',
+      'fake_profile',
+      'underage',
+      'sexual_content',
+      'spam',
+      'other',
+    ];
+    final category = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Report this member'),
+        children: categories
+            .map(
+              (value) => SimpleDialogOption(
+                onPressed: () => Navigator.of(context).pop(value),
+                child: Text(value.replaceAll('_', ' ')),
+              ),
+            )
+            .toList(),
+      ),
+    );
+    if (category == null) return;
+    try {
+      await ApiClient.instance.dio.post(
+        '/safety/user-reports',
+        options: _authOptions,
+        data: {'userId': widget.otherUserId, 'category': category},
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Your report has been submitted for review.')),
+        );
+      }
+    } on DioException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not submit the report. Please try again.')),
+        );
+      }
+    }
+  }
+
   Future<void> _safetyAction(String action) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -253,9 +298,9 @@ class _ChatScreenState extends State<ChatScreen> {
         actions: [
           IconButton(onPressed: _loadMessages, icon: const Icon(Icons.refresh), tooltip: 'Refresh messages'),
           PopupMenuButton<String>(
-            onSelected: _safetyAction,
+            onSelected: (action) {\n              if (action == 'report') {\n                unawaited(_reportUser());\n              } else {\n                _safetyAction(action);\n              }\n            },
             itemBuilder: (_) => const [
-              PopupMenuItem(value: 'block', child: Text('Block member')),
+              PopupMenuItem(value: 'report', child: Text('Report member')),\n              PopupMenuItem(value: 'block', child: Text('Block member')),
               PopupMenuItem(value: 'unmatch', child: Text('End match')),
             ],
           ),
