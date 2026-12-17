@@ -66,12 +66,18 @@ export class MatchesService {
   async sendMessage(matchId: string, userId: string, dto: SendMessageDto) {
     const body = dto.body.trim();
     if (!body) throw new BadRequestException('Message cannot be empty');
-    await this.assertActiveMember(matchId, userId);
     const result = await this.db.query(
       `INSERT INTO chat_messages (match_id, sender_user_id, body)
-       VALUES ($1, $2, $3) RETURNING id, sender_user_id AS "senderUserId", body, created_at AS "createdAt"`,
+       SELECT m.id, $2, $3 FROM user_matches m
+       WHERE m.id = $1 AND m.status = 'active'
+         AND (m.user_low_id = $2 OR m.user_high_id = $2)
+         AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE
+           (b.blocker_user_id = m.user_low_id AND b.blocked_user_id = m.user_high_id) OR
+           (b.blocker_user_id = m.user_high_id AND b.blocked_user_id = m.user_low_id))
+       RETURNING id, sender_user_id AS "senderUserId", body, created_at AS "createdAt"`,
       [matchId, userId, body],
     );
+    if (!result.rows[0]) throw new NotFoundException('Active match not found');
     return result.rows[0];
   }
 
