@@ -2,7 +2,7 @@ import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { ReviewPhotoDto, ReviewUserReportDto } from './moderation.dto';
+import { ReviewPhotoDto, ReviewUserReportDto, ReviewTrustRiskCaseDto } from './moderation.dto';
 import { ModerationService } from './moderation.service';
 import { StaffGuard } from './staff.guard';
 
@@ -22,6 +22,18 @@ export class ModerationController {
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   reviewPhoto(@Req() request: StaffRequest, @Body() dto: ReviewPhotoDto) {
     return this.moderation.reviewPhoto(request.user.sub, dto);
+  }
+
+
+  @Get('trust-risk/open')
+  openTrustRiskCases() {
+    return this.moderation.openTrustRiskCases();
+  }
+
+  @Post('trust-risk/review')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  reviewTrustRiskCase(@Req() request: StaffRequest, @Body() dto: ReviewTrustRiskCaseDto) {
+    return this.moderation.reviewTrustRiskCase(request.user.sub, dto);
   }
 
   @Get('user-reports/open')
