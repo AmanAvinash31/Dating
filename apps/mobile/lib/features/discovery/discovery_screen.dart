@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
@@ -102,7 +104,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     } finally {
       if (mounted) {
         setState(() => _acting = false);
-        if (_profiles.length < 4 && _hasMore) _loadProfiles();
+        if (_profiles.length < 4 && _hasMore) unawaited(_loadProfiles());
       }
     }
   }
