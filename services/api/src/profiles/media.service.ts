@@ -36,11 +36,31 @@ export class MediaService {
       Metadata: { owner: userId },
     });
     const uploadUrl = await getSignedUrl(this.s3, command, { expiresIn: 300 });
-    const inserted = await this.db.query(
-      'INSERT INTO profile_photos (user_id, object_key, content_type, byte_size) VALUES ($1, $2, $3, $4) RETURNING id',
-      [userId, objectKey, dto.contentType, dto.byteSize],
-    );
-    return { photoId: inserted.rows[0].id, uploadUrl, method: 'PUT', requiredHeaders: { 'Content-Type': dto.contentType }, expiresInSeconds: 300, moderationStatus: 'pending' };
+    const client = await this.db.connect();
+    let photoId: string;
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM app_users WHERE id = $1 FOR UPDATE', [userId]);
+      const count = await client.query(
+        'SELECT count(*)::int AS total FROM profile_photos WHERE user_id = $1',
+        [userId],
+      );
+      if (count.rows[0].total >= 6) {
+        throw new BadRequestException('You can have up to six profile photos. Delete a photo before adding another.');
+      }
+      const inserted = await client.query(
+        'INSERT INTO profile_photos (user_id, object_key, content_type, byte_size) VALUES ($1, $2, $3, $4) RETURNING id',
+        [userId, objectKey, dto.contentType, dto.byteSize],
+      );
+      photoId = inserted.rows[0].id;
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+    return { photoId, uploadUrl, method: 'PUT', requiredHeaders: { 'Content-Type': dto.contentType }, expiresInSeconds: 300, moderationStatus: 'pending' };
   }
   async createApprovedPhotoUrls(photoIds: string[]) {
     if (!photoIds.length || !this.s3 || !this.bucket) return new Map<string, string>();
@@ -240,8 +260,9 @@ export class MediaService {
     let objectKey: string | undefined;
     try {
       await client.query('BEGIN');
+      await client.query('SELECT id FROM app_users WHERE id = $1 FOR UPDATE', [userId]);
       const found = await client.query(
-        `SELECT object_key FROM profile_photos
+        `SELECT object_key, is_primary AS "isPrimary" FROM profile_photos
          WHERE id = $1 AND user_id = $2
          FOR UPDATE`,
         [photoId, userId],
@@ -249,6 +270,19 @@ export class MediaService {
       if (!found.rows[0]) throw new NotFoundException('Photo not found');
       objectKey = found.rows[0].object_key as string;
       await client.query('DELETE FROM profile_photos WHERE id = $1 AND user_id = $2', [photoId, userId]);
+      if (found.rows[0].isPrimary) {
+        await client.query(
+          `UPDATE profile_photos
+           SET is_primary = true
+           WHERE id = (
+             SELECT id FROM profile_photos
+             WHERE user_id = $1 AND moderation_status = 'approved'
+               AND uploaded_at IS NOT NULL
+             ORDER BY created_at ASC LIMIT 1
+           )`,
+          [userId],
+        );
+      }
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');
