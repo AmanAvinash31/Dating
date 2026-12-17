@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { IsDateString, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 
 export class MatchIdDto {
   @IsUUID()
@@ -14,8 +14,7 @@ export class SendMessageDto {
 
 export class MessageQueryDto {
   @IsOptional()
-  @IsString()
-  @MaxLength(36)
+  @IsDateString()
   before?: string;
 
   @IsOptional()
