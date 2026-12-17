@@ -70,13 +70,15 @@ export class MediaService {
       throw new ServiceUnavailableException('Photo storage is not configured');
     }
     const photoResult = await this.db.query(
-      `SELECT id, object_key, content_type, byte_size, uploaded_at
+      `SELECT id, object_key, content_type, byte_size, uploaded_at, moderation_status
        FROM profile_photos WHERE id = $1 AND user_id = $2`,
       [photoId, userId],
     );
     const photo = photoResult.rows[0];
     if (!photo) throw new NotFoundException('Photo upload not found');
-    if (photo.uploaded_at) return { photoId, uploaded: true, moderationStatus: 'pending' };
+    if (photo.uploaded_at) {
+      return { photoId, uploaded: true, moderationStatus: photo.moderation_status };
+    }
 
     let head;
     try {
