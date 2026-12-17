@@ -21,6 +21,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscurePassword = true;
   String? _error;
   bool _submitted = false;
+  bool _resending = false;
+  String? _resendMessage;
 
   @override
   void dispose() {
@@ -42,6 +44,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
       helpText: 'Your date of birth',
     );
     if (picked != null) setState(() => _dateOfBirth = picked);
+  }
+
+  Future<void> _resendVerification() async {
+    setState(() { _resending = true; _resendMessage = null; });
+    try {
+      await _api.dio.post(
+        '/auth/resend-verification',
+        data: {'email': _email.text.trim()},
+      );
+      if (mounted) setState(() => _resendMessage = 'If your account still needs verification, a new email will be sent when delivery is configured.');
+    } on DioException {
+      if (mounted) setState(() => _resendMessage = 'We could not process the request. Please try again later.');
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
   }
 
   Future<void> _register() async {
@@ -96,7 +113,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(26, 10, 26, 36),
               child: _submitted
-                  ? _VerificationPending(email: _email.text.trim())
+                  ? _VerificationPending(\n                      email: _email.text.trim(),\n                      onResend: _resendVerification,\n                      resending: _resending,\n                      resendMessage: _resendMessage,\n                    )
                   : Form(
                       key: _formKey,
                       child: Column(
@@ -220,9 +237,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
 }
 
 class _VerificationPending extends StatelessWidget {
-  const _VerificationPending({required this.email});
+  const _VerificationPending({
+    required this.email,
+    required this.onResend,
+    required this.resending,
+    required this.resendMessage,
+  });
 
   final String email;
+  final VoidCallback onResend;
+  final bool resending;
+  final String? resendMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -236,6 +261,17 @@ class _VerificationPending extends StatelessWidget {
         Text('We received the registration request for $email. Follow the verification link in your email before signing in.'),
         const SizedBox(height: 18),
         const Text('If email delivery is not configured on the server, account verification cannot complete yet.'),
+        const SizedBox(height: 18),
+        OutlinedButton(
+          onPressed: resending ? null : onResend,
+          child: resending
+              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Resend verification email'),
+        ),
+        if (resendMessage != null) ...[
+          const SizedBox(height: 10),
+          Text(resendMessage!, style: const TextStyle(color: Color(0xFF176B55))),
+        ],
       ],
     );
   }
