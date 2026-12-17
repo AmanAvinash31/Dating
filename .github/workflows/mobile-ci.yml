@@ -25,6 +25,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Generate Android and iOS platform projects
         working-directory: apps/mobile
         run: bash tool/bootstrap_platforms.sh
