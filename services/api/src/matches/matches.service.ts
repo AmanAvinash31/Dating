@@ -56,11 +56,11 @@ export class MatchesService {
     const result = await this.db.query(
       `SELECT id, sender_user_id AS "senderUserId", body, created_at AS "createdAt"
        FROM chat_messages
-       WHERE match_id = $1 AND deleted_at IS NULL AND ($2::uuid IS NULL OR id < $2::uuid)
+       WHERE match_id = $1 AND deleted_at IS NULL AND ($2::timestamptz IS NULL OR created_at < $2::timestamptz)
        ORDER BY created_at DESC, id DESC LIMIT $3`,
       [matchId, query.before ?? null, limit],
     );
-    return { items: result.rows.reverse(), nextCursor: result.rows.length === limit ? result.rows[0].id : null };
+    return { items: result.rows.reverse(), nextCursor: result.rows.length === limit ? result.rows[0].createdAt : null };
   }
 
   async sendMessage(matchId: string, userId: string, dto: SendMessageDto) {
