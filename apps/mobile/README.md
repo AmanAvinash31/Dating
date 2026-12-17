@@ -24,7 +24,7 @@ Do not ship a development HTTP endpoint in a release build. Use HTTPS for stagin
 4. Verified users can sign in.
 5. The profile setup screen reads and writes the authenticated profile API.
 6. Members can upload JPEG/PNG/WebP photos directly to private S3 storage using a short-lived presigned PUT URL; the API finalizes the upload and keeps it pending moderation.
-7. Discovery preferences are saved through the API, then the discovery screen loads eligible profiles, displays approved photos through short-lived signed GET URLs, and records pass/like actions. Mutual likes show match confirmation.
+7. Discovery preferences are saved through the API, then the discovery screen loads eligible profiles, displays approved photos through short-lived signed GET URLs, and records pass/like actions. Mutual likes show match confirmation. The matches inbox lists active connections; the chat screen supports REST-based text messaging, reporting received messages, blocking and unmatching. Real-time Socket.IO client integration, message pagination/receipts and push notifications are not implemented yet.
 
 The shared Dio client retains the HttpOnly refresh cookie in an in-memory cookie jar and coordinates a single refresh request when an API call receives an expired-access-token response. Access tokens remain in memory and are not written to persistent storage. A new sign-in is required after the app process is terminated. Secure email-verification deep links, a full age-assurance provider integration, profile-photo deletion/management and multiple-photo gallery navigation remain future work.
 
