@@ -76,9 +76,9 @@ Authenticated endpoints:
 - `GET /v1/discovery?limit=20&cursor=<user-uuid>` — keyset-paginated eligible profiles (maximum 50 per page).
 - `POST /v1/discovery/swipes` with `{ "targetUserId": "<uuid>", "action": "like" }` or `"pass"`.
 
-Discovery excludes the signed-in user, inactive/unverified accounts, hidden profiles, profiles that opted out of discovery, blocked relationships, prior swipes, and existing matches. Age preferences are applied in both directions. Empty interest filters mean no gender-identity filter. Candidate responses contain only display name, bio, gender identity, calculated age, and IDs/content types for approved photos; never email, birth date, phone, storage keys, or precise location.
+Discovery excludes the signed-in user, inactive/unverified accounts, hidden profiles, profiles that opted out of discovery, blocked relationships, prior swipes, and existing matches. Age preferences are applied in both directions. Empty interest filters mean no gender-identity filter. Candidate responses contain only display name, bio, gender identity, calculated age, and approved photo IDs/content types with short-lived private signed URLs; never email, birth date, phone, storage keys, or precise location.
 
-A mutual like creates one match row. Pair-level transaction advisory locking serializes simultaneous likes to avoid missing a match during a race. This initial endpoint is a backend foundation: photo delivery URLs, match management, chat authorization, reporting/blocking UI, and automated integration tests are still separate milestones. Distance preference is stored but not applied until an explicit, privacy-safe approximate-location opt-in and geospatial flow are implemented.
+A mutual like creates one match row. Pair-level transaction advisory locking serializes simultaneous likes to avoid missing a match during a race. Distance preference is stored but not applied until an explicit, privacy-safe approximate-location opt-in and geospatial flow are implemented. Distance preference is stored but not applied until an explicit, privacy-safe approximate-location opt-in and geospatial flow are implemented.
 
 ## Matches, persistent chat and safety controls
 
@@ -99,7 +99,7 @@ Only plain text is supported at this stage. Message edits/deletes, delivery/read
 
 After requesting `POST /v1/profiles/me/photos/upload-url`, the authenticated client uploads the bytes directly to the returned private S3 presigned URL using the exact `Content-Type` header. It must then call `POST /v1/profiles/me/photos/finalize` with `{ "photoId": "<id>" }`.
 
-The API verifies the stored object exists and checks its content length, content type and owner metadata against the original server-side upload record before marking it uploaded. The photo remains pending moderation; this endpoint does not approve it or expose a public URL. A production moderation workflow and approved-photo delivery service are still required.
+The API verifies the stored object exists and checks its content length, content type and owner metadata against the original server-side upload record. It then decodes the image with Sharp, enforces supported image format and minimum dimensions, applies orientation, resizes to a bounded resolution, re-encodes as WebP (stripping EXIF and other source metadata), and replaces the staging object with a sanitized private object before marking it uploaded. The photo remains pending human moderation; this endpoint does not approve it or expose a public URL. Invalid image payloads are rejected.
 
 ## Staff photo moderation
 
@@ -108,7 +108,7 @@ Staff-only endpoints require a valid access JWT and an active account with `staf
 - `GET /v1/admin/moderation/photos/pending` — lists uploaded photos awaiting human review and returns short-lived (120-second) private S3 preview URLs.
 - `POST /v1/admin/moderation/photos/review` with `{ "photoId": "<uuid>", "decision": "approved" }` or `{ "photoId": "<uuid>", "decision": "rejected", "reason": "..." }`.
 
-Rejected photos require a reason. Decisions and reviewer identity are written to `moderation_events`; only uploaded, pending photos can be reviewed. Preview URLs are temporary and must not be logged or shared.
+Rejected photos require a reason. Decisions and reviewer identity are written to `moderation_events`; only uploaded, pending photos can be reviewed. Preview URLs are temporary and must not be logged or shared. Discovery only returns short-lived signed GET URLs for approved, finalized photos; private S3 objects are never made public.
 
 **Initial staff provisioning:** no public endpoint can grant staff privileges. After applying migration 0008, an authorized database operator must promote a vetted account through a controlled, audited database session, for example:
 `UPDATE app_users SET staff_role = 'admin' WHERE id = '<verified-account-uuid>' AND status = 'active';`
