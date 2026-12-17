@@ -293,7 +293,7 @@ export class MediaService {
 
     if (objectKey && this.s3 && this.bucket) {
       try {
-        await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: objectKey }));
+        await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: objectKey })).catch(() => undefined);
       } catch {
         await this.db.query(
           `INSERT INTO media_cleanup_jobs (object_key, reason)
