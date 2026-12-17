@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } fro
 import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { BlockUserDto, MessageQueryDto, ReportMessageDto, SendMessageDto } from './matches.dto';
+import { BlockUserDto, MessageQueryDto, ReportMessageDto, ReportUserDto, SendMessageDto } from './matches.dto';
 import { MatchesService } from './matches.service';
 import { MatchesGateway } from './matches.gateway';
 
@@ -47,5 +47,11 @@ export class MatchesController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   reportMessage(@Req() request: AuthRequest, @Body() dto: ReportMessageDto) {
     return this.matches.reportMessage(request.user.sub, dto);
+  }
+
+  @Post('safety/user-reports')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  reportUser(@Req() request: AuthRequest, @Body() dto: ReportUserDto) {
+    return this.matches.reportUser(request.user.sub, dto);
   }
 }
