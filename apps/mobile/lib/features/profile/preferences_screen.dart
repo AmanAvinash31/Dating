@@ -127,17 +127,19 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               Wrap(
                 spacing: 8,
                 runSpacing: 4,
-                children: _options.entries.map((entry) => FilterChip(
-                  label: Text(entry.value),
-                  selected: _interests.contains(entry.key),
-                  onSelected: (selected) => setState(() {
-                    if (selected) {
-                      _interests.add(entry.key);
-                    } else {
-                      _interests.remove(entry.key);
-                    }
-                  }),
-                )).toList(),
+                children: _options.entries.map(
+                  (entry) => FilterChip(
+                    label: Text(entry.value),
+                    selected: _interests.contains(entry.key),
+                    onSelected: (selected) => setState(() {
+                      if (selected) {
+                        _interests.add(entry.key);
+                      } else {
+                        _interests.remove(entry.key);
+                      }
+                    }),
+                  ),
+                ).toList(),
               ),
               const SizedBox(height: 18),
               SwitchListTile(
