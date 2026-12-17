@@ -352,6 +352,14 @@ class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
                 ),
               ),
               const SizedBox(height: 24),
+              if (_photos.length >= 6)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'You have reached the six-photo limit. Delete a photo before adding another.',
+                    style: TextStyle(color: Colors.black54),
+                  ),
+                ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
