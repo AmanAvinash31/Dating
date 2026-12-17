@@ -24,7 +24,7 @@ Apply SQL migrations manually in filename order for this early phase. The migrat
 
 ## Security notes
 
-Passwords use Argon2id. Refresh tokens are random opaque values stored only as SHA-256 hashes and rotated on refresh. The refresh cookie is HttpOnly and SameSite=Strict. Production deployments must enforce HTTPS, configure secure cookie settings, rate limits, monitoring, and a real email verification provider. Access-token route guards, CSRF strategy, account recovery, and automated security tests remain to be implemented.
+Passwords use Argon2id. Refresh tokens are random opaque values stored only as SHA-256 hashes and rotated on refresh. The refresh cookie is HttpOnly and SameSite=Strict. Production deployments must enforce HTTPS, configure secure cookie settings, rate limits, monitoring, and a real email verification provider. Access-token route guards, password recovery and baseline API unit tests are implemented. Browser-based CSRF protections, broader integration tests, security monitoring and production operational controls remain.
 
 ## Email verification and password recovery
 
@@ -57,7 +57,7 @@ Example request:
 }
 ```
 
-Profile writes are scoped to the authenticated token subject; clients cannot supply another user's ID. A profile is private to its owner at this stage; discovery and media upload are separate milestones.
+Profile writes are scoped to the authenticated token subject; clients cannot supply another user's ID. Profile reads and writes are scoped to the authenticated user. Discovery and photo access are separately filtered by account eligibility, reciprocal preferences, moderation state and privacy rules.
 
 ## Preferences and profile photo upload
 
@@ -78,7 +78,7 @@ Authenticated endpoints:
 
 Discovery excludes the signed-in user, inactive/unverified accounts, hidden profiles, profiles that opted out of discovery, blocked relationships, prior swipes, and existing matches. Age preferences are applied in both directions. Empty interest filters mean no gender-identity filter. Candidate responses contain only display name, bio, gender identity, calculated age, and approved photo IDs/content types with short-lived private signed URLs; never email, birth date, phone, storage keys, or precise location.
 
-A mutual like creates one match row. Pair-level transaction advisory locking serializes simultaneous likes to avoid missing a match during a race. Distance preference is stored but not applied until an explicit, privacy-safe approximate-location opt-in and geospatial flow are implemented. Distance preference is stored but not applied until an explicit, privacy-safe approximate-location opt-in and geospatial flow are implemented.
+A mutual like creates one match row. Pair-level transaction advisory locking serializes simultaneous likes to avoid missing a match during a race. Distance preference is stored but not applied until an explicit, privacy-safe approximate-location opt-in and geospatial flow are implemented.
 
 ## Matches, persistent chat and safety controls
 
