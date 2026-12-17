@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable, UnauthorizedException, ServiceUnavailableException, Inject } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Pool } from 'pg';
 import * as argon2 from 'argon2';
@@ -27,21 +33,14 @@ export class AuthService {
     if (age > 120) throw new BadRequestException('Please provide a valid date of birth');
   }
 
-  private async issueTokens(userId: string, sessionId?: string) {
-    const accessToken = await this.jwt.signAsync({ sub: userId, sid: sessionId });
+  private async createSession(userId: string) {
+    const accessToken = await this.jwt.signAsync({ sub: userId });
     const refreshToken = randomBytes(48).toString('base64url');
     const expiresAt = new Date(Date.now() + REFRESH_TTL_DAYS * 86400000);
-    if (sessionId) {
-      await this.db.query(
-        'UPDATE auth_sessions SET refresh_token_hash = $1, expires_at = $2, last_used_at = now() WHERE id = $3 AND revoked_at IS NULL',
-        [hashToken(refreshToken), expiresAt, sessionId],
-      );
-    } else {
-      await this.db.query(
-        'INSERT INTO auth_sessions (user_id, refresh_token_hash, expires_at) VALUES ($1, $2, $3)',
-        [userId, hashToken(refreshToken), expiresAt],
-      );
-    }
+    await this.db.query(
+      'INSERT INTO auth_sessions (user_id, refresh_token_hash, expires_at) VALUES ($1, $2, $3)',
+      [userId, hashToken(refreshToken), expiresAt],
+    );
     return { accessToken, refreshToken };
   }
 
@@ -60,8 +59,10 @@ export class AuthService {
       }
       throw new ServiceUnavailableException('Unable to create account');
     }
-    // Verification email delivery is not faked; pending accounts cannot sign in yet.
-    return { status: 'verification_required', message: 'Account created. Complete email verification before signing in.' };
+    return {
+      status: 'verification_required',
+      message: 'Account created. Complete email verification before signing in.',
+    };
   }
 
   async login(dto: LoginDto) {
@@ -76,22 +77,49 @@ export class AuthService {
     if (user.status !== 'active' || !user.email_verified_at) {
       throw new UnauthorizedException('Account is not active. Complete account verification first.');
     }
-    return this.issueTokens(user.id);
+    return this.createSession(user.id);
   }
 
   async refresh(token: string) {
     if (!token || token.length < 40) throw new UnauthorizedException('Invalid refresh session');
-    const result = await this.db.query(
-      'SELECT id, user_id FROM auth_sessions WHERE refresh_token_hash = $1 AND revoked_at IS NULL AND expires_at > now() LIMIT 1',
-      [hashToken(token)],
-    );
-    const session = result.rows[0];
-    if (!session) throw new UnauthorizedException('Refresh session expired or revoked');
-    const user = await this.db.query('SELECT status, email_verified_at FROM app_users WHERE id = $1', [session.user_id]);
-    if (user.rows[0]?.status !== 'active' || !user.rows[0]?.email_verified_at) {
-      throw new UnauthorizedException('Account is not active');
+    const client = await this.db.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await client.query(
+        `SELECT s.id, s.user_id, u.status, u.email_verified_at
+         FROM auth_sessions s
+         INNER JOIN app_users u ON u.id = s.user_id
+         WHERE s.refresh_token_hash = $1
+           AND s.revoked_at IS NULL
+           AND s.expires_at > now()
+         FOR UPDATE OF s`,
+        [hashToken(token)],
+      );
+      const session = result.rows[0];
+      if (!session) throw new UnauthorizedException('Refresh session expired, revoked, or already rotated');
+      if (session.status !== 'active' || !session.email_verified_at) {
+        throw new UnauthorizedException('Account is not active');
+      }
+
+      const nextRefreshToken = randomBytes(48).toString('base64url');
+      const expiresAt = new Date(Date.now() + REFRESH_TTL_DAYS * 86400000);
+      const updated = await client.query(
+        `UPDATE auth_sessions
+         SET refresh_token_hash = $1, expires_at = $2, last_used_at = now()
+         WHERE id = $3 AND refresh_token_hash = $4 AND revoked_at IS NULL`,
+        [hashToken(nextRefreshToken), expiresAt, session.id, hashToken(token)],
+      );
+      if (updated.rowCount !== 1) throw new UnauthorizedException('Refresh session was already used');
+
+      await client.query('COMMIT');
+      const accessToken = await this.jwt.signAsync({ sub: session.user_id, sid: session.id });
+      return { accessToken, refreshToken: nextRefreshToken };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
     }
-    return this.issueTokens(session.user_id, session.id);
   }
 
   async logout(token: string): Promise<void> {
