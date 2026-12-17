@@ -6,7 +6,7 @@ This tracker separates implementation from verification. A feature is not produc
 
 ## Overall progress
 
-**Estimated overall completion: 37%**
+**Estimated overall completion: 38%**
 
 This is a planning estimate across the complete mobile application, backend, admin console, safety systems, payments, cloud operations, QA and launch. It is not a claim of production readiness.
 
@@ -19,7 +19,7 @@ This is a planning estimate across the complete mobile application, backend, adm
 | Match management and chat | 80% | Flutter matches inbox and Socket.IO-enabled chat, REST-persisted messages, stable composite timestamp/UUID pagination, message reporting, block and unmatch controls. Backend unit tests cover access control, message trimming and pagination. Need reconnect/token refresh, receipts, notifications, retention controls and two-user end-to-end tests. |
 | Safety and moderation | 66% | Member report/block/message-report APIs and mobile actions, staff-role authorization, pending-photo review queue, short-lived private previews, audited photo decisions, staff queue for user reports, audited triage/investigation/action/dismiss decisions, self-review conflict checks, sanitized image pipeline and fail-closed age assurance enforcement. Need provider-backed verification, case escalation, appeals, scam operations and policies. |
 | Mobile application | 55% | Flutter welcome, registration/resend verification, sign-in/password-reset request, coordinated in-memory token refresh, secure logout, profile editor with age-gate notice, preferences, six-photo gallery with moderation status, primary selection/deletion, sanitized photo upload, discovery/swipes, matches inbox and Socket.IO-enabled chat with cursor-based history, message/member reporting, block and unmatch controls. Widget tests and analysis passed; Android debug APK build is running in CI. iOS compilation, deep-link handling, push notifications and full QA remain. |
-| Admin dashboard | 42% | Staff sign-in, in-memory access token handling, pending-photo review queue, temporary private previews, approve/reject actions, open member safety-report queue and audited triage/investigation/action/dismiss workflow; public email-verification and password-reset pages. Admin CI passed for the expanded report queue. Member/support tools, analytics, MFA/SSO and broader audit views remain. |
+| Admin dashboard | 48% | Staff sign-in, in-memory access token handling, photo moderation, member safety-report queue and behavioral risk-case queue with audited human decisions; public email-verification and password-reset pages. Admin CI passed for the report queue; trust-risk queue CI is pending. Member/support tools, appeals, analytics, MFA/SSO and broader audit views remain. |
 | AI compatibility and fraud detection | 12% | Initial deterministic bot-risk signals for swipe velocity and repetitive/high-volume messaging, keyed message fingerprints, risk-case persistence and staff human-review queue/audit. No automated bans. Need device integrity/farm signals, scam pattern models, training/evaluation data, appeals, monitoring and retention worker. |
 | Payments and subscriptions | 0% | Not implemented. |
 | Cloud deployment and launch readiness | 5% | Local compose and CI foundation. Cloud infrastructure, observability, backups, security review and release validation remain. |
@@ -48,22 +48,23 @@ Do not count a workstream as production-ready without evidence for all applicabl
 - Match listing and Flutter chat using REST persistence plus authenticated Socket.IO live delivery.
 - Composite timestamp/UUID message pagination and Flutter older-history loading.
 - Blocking, unmatching and message-report submission, surfaced in the mobile chat UI.
-- API unit tests for messaging pagination, validation, member reporting and age-assurance gating.
+- API unit tests for messaging pagination, validation, member reporting, age-assurance gating and HMAC-based behavioral risk scoring.
+- Initial behavioral trust pipeline records swipe/message activity, opens risk cases for velocity/repetition patterns and exposes human-review decisions to staff; no automated bans are applied.
 
 ## Latest verification snapshot
 
-- API build and Jest tests passed for age-assurance gating, stable message pagination, member reports and staff moderation. The newest media gallery/limit/deletion changes are in the current API CI queue.
-- Admin CI passed for the staff photo queue, public email-verification/password-reset pages and member safety-report queue.
+- API build and Jest tests passed for age-assurance gating, stable message pagination, member reports and the initial HMAC trust-risk scoring service. The consolidated staff trust-risk queue and current media-management changes are in the latest API CI queue.
+- Admin CI passed for the staff photo and member-report queues plus public email-verification/password-reset pages. The new behavioral risk-case review panel is awaiting its latest CI run.
 - Flutter analysis and widget tests passed for the core member flow. Android debug APK assembly is running with Java 17 pinned; a debug artifact will be uploaded when the build passes. The latest photo-gallery management UI is in the current mobile CI queue.
-- Migration 0010 adds a durable media cleanup queue but no scheduled worker is configured yet. No live AWS bucket, database migration execution, two-user end-to-end journey, iOS compilation, app-store release or production deployment has been validated.
+- Migrations 0010 and 0011 add media cleanup and behavioral trust-risk tables; they have not been applied to a live database. No live AWS bucket, two-user end-to-end journey, iOS compilation, app-store release or production deployment has been validated.
 
 ## Next milestones
 
 1. Complete Android debug APK build and verify latest gallery/deletion CI.
-2. Add a scheduled worker for media cleanup jobs and apply migrations in a staging database.
-3. Integrate an approved age-assurance provider before enabling discovery.
-4. Add secure email-verification deep-link handoff, expired-photo URL refresh and multi-image discovery gallery.
-5. Add typing indicators, read receipts and push notifications.
-6. Expand admin tools to appeals, support, account actions and operational analytics.
-7. Implement bot/scam signals with human review, subscription entitlements and compliant payments.
-8. Provision staging/production cloud infrastructure and complete security, privacy, load and recovery testing.
+2. Verify the consolidated behavioral risk queue and test two-user realtime chat/report journeys.
+3. Add a scheduled worker for media cleanup jobs and apply migrations in a staging database.
+4. Integrate an approved age-assurance provider before enabling discovery.
+5. Expand scam detection to suspicious links/payment solicitation, device integrity and coordinated fake-account patterns, with calibrated human review and appeals.
+6. Add secure email-verification deep-link handoff, expired-photo URL refresh, multi-image discovery gallery and push notifications.
+7. Expand admin tools to appeals, support, account actions and operational analytics.
+8. Implement subscription entitlements, compliant payments and production cloud infrastructure; complete security, privacy, load and recovery testing.
