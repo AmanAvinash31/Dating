@@ -108,8 +108,10 @@ Staff-only endpoints require a valid access JWT and an active account with `staf
 
 - `GET /v1/admin/moderation/photos/pending` — lists uploaded photos awaiting human review and returns short-lived (120-second) private S3 preview URLs.
 - `POST /v1/admin/moderation/photos/review` with `{ "photoId": "<uuid>", "decision": "approved" }` or `{ "photoId": "<uuid>", "decision": "rejected", "reason": "..." }`.
+- `GET /v1/admin/moderation/user-reports/open` — lists open, triage and investigating member reports.
+- `POST /v1/admin/moderation/user-reports/review` with `{ "reportId": "<uuid>", "status": "investigating" }` or a closing status (`actioned` / `dismissed`) plus a required `resolutionNote`.
 
-Rejected photos require a reason. Decisions and reviewer identity are written to `moderation_events`; only uploaded, pending photos can be reviewed. Preview URLs are temporary and must not be logged or shared. Discovery only returns short-lived signed GET URLs for approved, finalized photos; private S3 objects are never made public.
+Rejected photos require a reason. Photo decisions and reviewer identity are written to `moderation_events`; only uploaded, pending photos can be reviewed. Migration 0009 adds report review metadata and audit actions. Staff cannot review reports they filed or are named in. Actioning or dismissing a member report requires a resolution note. Preview URLs are temporary and must not be logged or shared. Discovery only returns short-lived signed GET URLs for approved, finalized photos; private S3 objects are never made public.
 
 **Initial staff provisioning:** no public endpoint can grant staff privileges. After applying migration 0008, an authorized database operator must promote a vetted account through a controlled, audited database session, for example:
 `UPDATE app_users SET staff_role = 'admin' WHERE id = '<verified-account-uuid>' AND status = 'active';`
