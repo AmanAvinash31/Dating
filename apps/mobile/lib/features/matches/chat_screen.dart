@@ -298,9 +298,16 @@ class _ChatScreenState extends State<ChatScreen> {
         actions: [
           IconButton(onPressed: _loadMessages, icon: const Icon(Icons.refresh), tooltip: 'Refresh messages'),
           PopupMenuButton<String>(
-            onSelected: (action) {\n              if (action == 'report') {\n                unawaited(_reportUser());\n              } else {\n                _safetyAction(action);\n              }\n            },
+            onSelected: (action) {
+              if (action == 'report') {
+                unawaited(_reportUser());
+              } else {
+                _safetyAction(action);
+              }
+            },
             itemBuilder: (_) => const [
-              PopupMenuItem(value: 'report', child: Text('Report member')),\n              PopupMenuItem(value: 'block', child: Text('Block member')),
+              PopupMenuItem(value: 'report', child: Text('Report member')),
+              PopupMenuItem(value: 'block', child: Text('Block member')),
               PopupMenuItem(value: 'unmatch', child: Text('End match')),
             ],
           ),
