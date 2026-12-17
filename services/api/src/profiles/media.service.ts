@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Pool } from 'pg';
-import sharp from 'sharp';
+import sharp = require('sharp');
 import { PG_POOL } from '../database/database.module';
 import { PhotoUploadDto } from './media.dto';
 
