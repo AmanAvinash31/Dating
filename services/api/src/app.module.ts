@@ -9,6 +9,7 @@ import { ProfilesModule } from './profiles/profiles.module';
 import { DiscoveryModule } from './discovery/discovery.module';
 import { MatchesModule } from './matches/matches.module';
 import { ModerationModule } from './moderation/moderation.module';
+import { TrustModule } from './trust/trust.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { ModerationModule } from './moderation/moderation.module';
     DiscoveryModule,
     MatchesModule,
     ModerationModule,
+    TrustModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
