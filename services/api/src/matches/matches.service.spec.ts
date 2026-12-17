@@ -6,10 +6,11 @@ describe('MatchesService', () => {
   const userId = '22222222-2222-4222-8222-222222222222';
   let query: jest.Mock;
   let service: MatchesService;
+  const trustRisk = { recordActivity: jest.fn().mockResolvedValue({ flagged: false, score: 0 }) };
 
   beforeEach(() => {
     query = jest.fn();
-    service = new MatchesService({ query } as unknown as Pool);
+    service = new MatchesService({ query } as unknown as Pool, trustRisk as any);
   });
 
   it('uses a composite timestamp and ID cursor and returns the oldest row as the next cursor', async () => {
