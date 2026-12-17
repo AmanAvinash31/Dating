@@ -31,7 +31,7 @@ Do not ship a development HTTP endpoint in a release build. Use HTTPS for stagin
 1. Welcome screen offers registration or sign-in.
 2. Registration collects email, password and date of birth, with an 18+ confirmation. The API remains authoritative for age validation.
 3. The server sends an email verification link when the email provider is configured.
-4. Verified users can sign in.
+4. Verified users can sign in; the sign-in screen can request a password-reset email and registration confirmation can resend verification.
 5. The profile setup screen reads and writes the authenticated profile API.
 6. Members can upload JPEG/PNG/WebP photos directly to private S3 storage using a short-lived presigned PUT URL; the API finalizes the upload and keeps it pending moderation.
 7. Discovery preferences are saved through the API, then the discovery screen loads eligible profiles, displays approved photos through short-lived signed GET URLs, and records pass/like actions. Mutual likes show match confirmation. The matches inbox lists active connections; the chat screen sends persisted messages through REST and subscribes to its authorized Socket.IO match room for incoming messages. It also supports reporting received messages, blocking and unmatching. Stable cursor-based loading of older messages is implemented. Typing indicators, delivery/read receipts and push notifications are not implemented yet.
