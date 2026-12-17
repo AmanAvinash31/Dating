@@ -39,11 +39,19 @@ Do not count a workstream as production-ready without evidence for all applicabl
 - Profile and preference APIs.
 - Private S3 presigned profile-photo upload initiation and server-verified finalization.
 - Staff-only photo moderation queue with short-lived private previews, approve/reject decisions and audit events.
+- Next.js staff console with sign-in, pending-photo queue and review actions; access token remains in memory.
 - Discovery and mutual swipe matching.
 - Match listing, text message persistence and Socket.IO room authorization.
 - Blocking, unmatching and message-report submission.
 
-## Latest verification snapshot\n\n- GitHub Actions run for the photo-upload finalization commit completed successfully, including `npm install` and `npm run build`.\n- The subsequent staff photo-moderation commits are awaiting their own CI build; do not treat them as verified until that run completes successfully.\n- No live AWS bucket, database migration execution, end-to-end user journey, or production deployment has been validated.\n\n## Next milestones
+## Latest verification snapshot
+
+- API CI for the staff photo-moderation module completed successfully, including `npm install` and `npm run build`.
+- The first Admin CI attempt failed during Node setup because npm caching referenced a lockfile that is not committed; the workflow was corrected to remove that cache dependency and rerun.
+- The staff console code is committed; its build must pass before it is marked CI-verified.
+- No live AWS bucket, database migration execution, end-to-end user journey, or production deployment has been validated.
+
+## Next milestones
 
 1. Complete and validate profile photo uploads; then build a moderation review workflow and safe delivery.
 2. Add automated API unit/integration tests and database migration execution validation.
