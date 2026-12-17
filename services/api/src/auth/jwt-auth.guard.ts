@@ -23,7 +23,7 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('A valid bearer access token is required');
     }
     try {
-      request.user = await this.jwt.verifyAsync<AuthenticatedRequest['user']>(token);
+      request.user = await this.jwt.verifyAsync<{ sub: string; sid?: string; iat?: number; exp?: number }>(token);
       if (!request.user?.sub) throw new UnauthorizedException('Invalid access token');
       return true;
     } catch {
