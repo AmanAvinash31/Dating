@@ -30,7 +30,8 @@
     "@aws-sdk/s3-request-presigner": "^3.750.0",
     "@nestjs/platform-socket.io": "^10.4.15",
     "@nestjs/websockets": "^10.4.15",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.4.9",
