@@ -25,3 +25,16 @@ export class ReviewUserReportDto {
   @MaxLength(1000)
   resolutionNote?: string;
 }
+
+
+export class ReviewTrustRiskCaseDto {
+  @IsUUID()
+  caseId!: string;
+
+  @IsIn(['investigating', 'cleared', 'actioned'])
+  action!: 'investigating' | 'cleared' | 'actioned';
+
+  @IsString()
+  @MaxLength(1000)
+  note!: string;
+}
