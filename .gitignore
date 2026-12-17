@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.dart_tool/
+.packages
+build/
+.next/
+.DS_Store
+*.log
+*.pem
+*.key
+*.p12
