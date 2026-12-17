@@ -1,15 +1,34 @@
-import { Body, Controller, Get, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ProfileDto } from './profile.dto';
 import { ProfilesService } from './profiles.service';
+import { PreferencesService } from './preferences.service';
+import { PreferencesDto } from './preferences.dto';
+import { MediaService } from './media.service';
+import { PhotoUploadDto } from './media.dto';
 
 type AuthRequest = Request & { user: { sub: string } };
 
 @Controller('profiles')
 @UseGuards(JwtAuthGuard)
 export class ProfilesController {
-  constructor(private readonly profiles: ProfilesService) {}
+  constructor(private readonly profiles: ProfilesService, private readonly preferences: PreferencesService, private readonly media: MediaService) {}
+
+  @Get('me/preferences')
+  getPreferences(@Req() request: AuthRequest) {
+    return this.preferences.getMine(request.user.sub);
+  }
+
+  @Put('me/preferences')
+  savePreferences(@Req() request: AuthRequest, @Body() dto: PreferencesDto) {
+    return this.preferences.saveMine(request.user.sub, dto);
+  }
+
+  @Post('me/photos/upload-url')
+  createPhotoUpload(@Req() request: AuthRequest, @Body() dto: PhotoUploadDto) {
+    return this.media.createPhotoUpload(request.user.sub, dto);
+  }
 
   @Get('me')
   getMine(@Req() request: AuthRequest) {
