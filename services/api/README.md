@@ -100,3 +100,16 @@ Only plain text is supported at this stage. Message edits/deletes, delivery/read
 After requesting `POST /v1/profiles/me/photos/upload-url`, the authenticated client uploads the bytes directly to the returned private S3 presigned URL using the exact `Content-Type` header. It must then call `POST /v1/profiles/me/photos/finalize` with `{ "photoId": "<id>" }`.
 
 The API verifies the stored object exists and checks its content length, content type and owner metadata against the original server-side upload record before marking it uploaded. The photo remains pending moderation; this endpoint does not approve it or expose a public URL. A production moderation workflow and approved-photo delivery service are still required.
+
+## Staff photo moderation
+
+Staff-only endpoints require a valid access JWT and an active account with `staff_role` set to `moderator` or `admin`:
+
+- `GET /v1/admin/moderation/photos/pending` — lists uploaded photos awaiting human review and returns short-lived (120-second) private S3 preview URLs.
+- `POST /v1/admin/moderation/photos/review` with `{ "photoId": "<uuid>", "decision": "approved" }` or `{ "photoId": "<uuid>", "decision": "rejected", "reason": "..." }`.
+
+Rejected photos require a reason. Decisions and reviewer identity are written to `moderation_events`; only uploaded, pending photos can be reviewed. Preview URLs are temporary and must not be logged or shared.
+
+**Initial staff provisioning:** no public endpoint can grant staff privileges. After applying migration 0008, an authorized database operator must promote a vetted account through a controlled, audited database session, for example:
+`UPDATE app_users SET staff_role = 'admin' WHERE id = '<verified-account-uuid>' AND status = 'active';`
+Do not run this against an unverified account or expose the SQL through a client-facing API. Production requires MFA/SSO for staff, least-privilege roles, access reviews and stronger audit retention.
