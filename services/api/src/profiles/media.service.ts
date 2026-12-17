@@ -145,8 +145,9 @@ export class MediaService {
       CacheControl: 'private, max-age=0, no-store',
     }));
 
+    let updated;
     try {
-      const updated = await this.db.query(
+      updated = await this.db.query(
         `UPDATE profile_photos
          SET object_key = $3, content_type = 'image/webp',
              byte_size = $4, uploaded_at = now()
@@ -154,19 +155,19 @@ export class MediaService {
          RETURNING id`,
         [photoId, userId, cleanKey, sanitized.length],
       );
-      if (!updated.rows[0]) {
-        await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: cleanKey }));
-        return { photoId, uploaded: true, moderationStatus: 'pending' };
-      }
-      await this.s3.send(new DeleteObjectCommand({
-        Bucket: this.bucket,
-        Key: photo.object_key,
-      }));
-      return { photoId, uploaded: true, moderationStatus: 'pending', sanitized: true };
     } catch (error) {
       await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: cleanKey })).catch(() => undefined);
       throw error;
     }
+    if (!updated.rows[0]) {
+      await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: cleanKey }));
+      return { photoId, uploaded: true, moderationStatus: 'pending' };
+    }
+    await this.s3.send(new DeleteObjectCommand({
+      Bucket: this.bucket,
+      Key: photo.object_key,
+    })).catch(() => undefined);
+    return { photoId, uploaded: true, moderationStatus: 'pending', sanitized: true };
   }
 
 }
