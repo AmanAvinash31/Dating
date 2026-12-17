@@ -1,6 +1,6 @@
 # Dating Operations Console
 
-The Next.js staff console provides a human photo-moderation workflow.
+The Next.js staff console provides human photo moderation and a member-safety report review queue. Staff can triage, investigate, action or dismiss reports; closure requires an internal resolution note, and all decisions are audited.
 
 ## Local development
 
