@@ -90,6 +90,16 @@ export class DiscoveryService {
              COALESCE((SELECT max_age FROM user_preferences WHERE user_id = u.id), 99)
            AND COALESCE((SELECT show_me FROM user_preferences WHERE user_id = u.id), true) = true
            AND COALESCE((SELECT show_me FROM user_preferences WHERE user_id = $2), true) = true
+           AND (
+             cardinality(COALESCE((SELECT interested_in FROM user_preferences WHERE user_id = $2), '{}'::text[])) = 0
+             OR lower(replace(coalesce(p.gender_identity, ''), ' ', '_')) =
+               ANY(COALESCE((SELECT interested_in FROM user_preferences WHERE user_id = $2), '{}'::text[]))
+           )
+           AND (
+             cardinality(COALESCE((SELECT interested_in FROM user_preferences WHERE user_id = u.id), '{}'::text[])) = 0
+             OR lower(replace(coalesce((SELECT gender_identity FROM user_profiles WHERE user_id = $2), ''), ' ', '_')) =
+               ANY(COALESCE((SELECT interested_in FROM user_preferences WHERE user_id = u.id), '{}'::text[]))
+           )
            AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE
              (b.blocker_user_id = $2 AND b.blocked_user_id = u.id) OR
              (b.blocker_user_id = u.id AND b.blocked_user_id = $2))
