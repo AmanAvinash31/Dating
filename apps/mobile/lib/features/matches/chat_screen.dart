@@ -30,6 +30,9 @@ class _ChatScreenState extends State<ChatScreen> {
   List<Map<String, dynamic>> _messages = [];
   bool _loading = true;
   bool _sending = false;
+  bool _loadingOlder = false;
+  String? _nextBefore;
+  String? _nextBeforeId;
   String? _error;
   late final ChatRealtimeClient _realtime;
 
@@ -82,6 +85,9 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!mounted) return;
       setState(() {
         _messages = items;
+        final cursor = response.data['nextCursor'];
+        _nextBefore = cursor is Map ? cursor['before']?.toString() : null;
+        _nextBeforeId = cursor is Map ? cursor['beforeId']?.toString() : null;
         _error = null;
       });
     } on DioException catch (error) {
@@ -89,6 +95,46 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) setState(() => _error = data is Map ? data['message']?.toString() : 'Could not load messages.');
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadOlderMessages() async {
+    if (_loadingOlder || _nextBefore == null || _nextBeforeId == null) return;
+    setState(() => _loadingOlder = true);
+    final oldMaxExtent = _scroll.hasClients ? _scroll.position.maxScrollExtent : 0.0;
+    try {
+      final response = await ApiClient.instance.dio.get(
+        '/matches/${widget.matchId}/messages',
+        queryParameters: {
+          'limit': 100,
+          'before': _nextBefore,
+          'beforeId': _nextBeforeId,
+        },
+        options: _authOptions,
+      );
+      final items = (response.data['items'] as List? ?? [])
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+      final cursor = response.data['nextCursor'];
+      if (!mounted) return;
+      setState(() {
+        _messages.insertAll(0, items.where(
+          (incoming) => !_messages.any((existing) => existing['id'] == incoming['id']),
+        ));
+        _nextBefore = cursor is Map ? cursor['before']?.toString() : null;
+        _nextBeforeId = cursor is Map ? cursor['beforeId']?.toString() : null;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          final addedExtent = _scroll.position.maxScrollExtent - oldMaxExtent;
+          _scroll.jumpTo(_scroll.position.pixels + addedExtent);
+        }
+      });
+    } on DioException {
+      if (mounted) setState(() => _error = 'Could not load older messages.');
+    } finally {
+      if (mounted) setState(() => _loadingOlder = false);
     }
   }
 
@@ -214,6 +260,14 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Column(
         children: [
+          if (_nextBefore != null)
+            TextButton.icon(
+              onPressed: _loadingOlder ? null : _loadOlderMessages,
+              icon: _loadingOlder
+                  ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.history_rounded),
+              label: const Text('Load older messages'),
+            ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
