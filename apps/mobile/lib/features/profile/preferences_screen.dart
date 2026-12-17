@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../discovery/discovery_screen.dart';
 
 class PreferencesScreen extends StatefulWidget {
   const PreferencesScreen({super.key, required this.accessToken});
@@ -163,6 +164,16 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 style: FilledButton.styleFrom(backgroundColor: const Color(0xFF176B55), minimumSize: const Size.fromHeight(54)),
                 child: _saving ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Save preferences'),
               ),
+              if (_notice != null) ...[
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => DiscoveryScreen(accessToken: widget.accessToken)),
+                  ),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  child: const Text('Start discovering'),
+                ),
+              ],
             ],
           ),
         ),
