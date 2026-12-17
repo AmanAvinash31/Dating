@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ProfileDto } from './profile.dto';
@@ -34,6 +34,22 @@ export class ProfilesController {
   @Post('me/photos/finalize')
   finalizePhotoUpload(@Req() request: AuthRequest, @Body() dto: FinalizePhotoUploadDto) {
     return this.media.finalizePhotoUpload(request.user.sub, dto.photoId);
+  }
+
+
+  @Get('me/photos')
+  listMyPhotos(@Req() request: AuthRequest) {
+    return this.media.listMyPhotos(request.user.sub);
+  }
+
+  @Put('me/photos/:photoId/primary')
+  setPrimaryPhoto(@Req() request: AuthRequest, @Param('photoId') photoId: string) {
+    return this.media.setPrimaryPhoto(request.user.sub, photoId);
+  }
+
+  @Delete('me/photos/:photoId')
+  deletePhoto(@Req() request: AuthRequest, @Param('photoId') photoId: string) {
+    return this.media.deletePhoto(request.user.sub, photoId);
   }
 
   @Get('me')
