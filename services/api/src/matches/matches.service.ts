@@ -7,6 +7,15 @@ import { BlockUserDto, MessageQueryDto, ReportMessageDto, SendMessageDto } from 
 export class MatchesService {
   constructor(@Inject(PG_POOL) private readonly db: Pool) {}
 
+  async canAccess(matchId: string, userId: string): Promise<boolean> {
+    try {
+      await this.assertActiveMember(matchId, userId);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async listMine(userId: string) {
     const result = await this.db.query(
       `SELECT m.id, m.created_at AS "createdAt",
