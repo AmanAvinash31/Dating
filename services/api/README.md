@@ -90,6 +90,7 @@ Authenticated REST endpoints:
 - `DELETE /v1/matches/:matchId` — unmatch and close the conversation.
 - `POST /v1/safety/blocks` with `{ "userId": "<uuid>" }` — block a user and close any active match.
 - `POST /v1/safety/message-reports` with message ID, reason and optional details — submit a moderation report.
+- `POST /v1/safety/user-reports` with `{ "userId": "<uuid>", "category": "scam", "description": "..." }` — submit a member safety report. Self-reporting is rejected and requests are throttled.
 
 Live chat uses Socket.IO namespace `/chat`. Connect with the short-lived access JWT in `auth.token`, then emit `match:join` with `{ "matchId": "<uuid>" }`. The server verifies active match membership before joining the room. New messages are persisted through the REST endpoint and then emitted as `chat:message` to the match room. Clients must reconnect with a refreshed access token after expiry.
 
