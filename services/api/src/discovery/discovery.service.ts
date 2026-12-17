@@ -31,14 +31,14 @@ export class DiscoveryService {
        LEFT JOIN user_preferences mine_pref ON mine_pref.user_id = me.id
        JOIN app_users u ON u.id <> me.id AND u.status = 'active'
          AND u.email_verified_at IS NOT NULL
-         AND u.age_assurance_status IN ('verified', 'not_started')
+         AND u.age_assurance_status = 'verified'
          AND u.date_of_birth IS NOT NULL
        JOIN user_profiles p ON p.user_id = u.id AND p.visibility = 'discoverable'
        LEFT JOIN user_preferences candidate_pref ON candidate_pref.user_id = u.id
        LEFT JOIN profile_photos ph ON ph.user_id = u.id AND ph.moderation_status = 'approved'
        WHERE me.id = $1
          AND me.status = 'active' AND me.email_verified_at IS NOT NULL
-         AND me.age_assurance_status IN ('verified', 'not_started')
+         AND me.age_assurance_status = 'verified'
          AND COALESCE(mine_pref.show_me, true) = true
          AND COALESCE(candidate_pref.show_me, true) = true
          AND date_part('year', age(current_date, u.date_of_birth)) BETWEEN COALESCE(mine_pref.min_age, 18) AND COALESCE(mine_pref.max_age, 99)
@@ -91,8 +91,16 @@ export class DiscoveryService {
          FROM app_users u
          JOIN user_profiles p ON p.user_id = u.id AND p.visibility = 'discoverable'
          LEFT JOIN user_preferences pref ON pref.user_id = u.id
-         WHERE u.id = $1 AND u.status = 'active' AND u.email_verified_at IS NOT NULL
-           AND EXISTS (SELECT 1 FROM app_users actor WHERE actor.id = $2 AND actor.status = 'active' AND actor.email_verified_at IS NOT NULL)
+         WHERE u.id = $1 AND u.status = 'active'
+           AND u.email_verified_at IS NOT NULL
+           AND u.age_assurance_status = 'verified'
+           AND EXISTS (
+             SELECT 1 FROM app_users actor
+             WHERE actor.id = $2 AND actor.status = 'active'
+               AND actor.email_verified_at IS NOT NULL
+               AND actor.age_assurance_status = 'verified'
+               AND actor.date_of_birth IS NOT NULL
+           )
            AND u.date_of_birth IS NOT NULL
            AND COALESCE(pref.show_me, true) = true
            AND date_part('year', age(current_date, u.date_of_birth)) BETWEEN
