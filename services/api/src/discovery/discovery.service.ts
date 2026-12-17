@@ -1,0 +1,119 @@
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { Pool } from 'pg';
+import { PG_POOL } from '../database/database.module';
+import { DiscoveryQueryDto, SwipeDto } from './discovery.dto';
+
+@Injectable()
+export class DiscoveryService {
+  constructor(@Inject(PG_POOL) private readonly db: Pool) {}
+
+  async getCandidates(userId: string, query: DiscoveryQueryDto) {
+    const limit = query.limit === undefined ? 20 : Number(query.limit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+      throw new BadRequestException('Limit must be between 1 and 50');
+    }
+    if (query.cursor && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(query.cursor)) {
+      throw new BadRequestException('Invalid discovery cursor');
+    }
+
+    const result = await this.db.query(
+      `SELECT p.user_id AS "userId", p.display_name AS "displayName",
+              p.bio, p.gender_identity AS "genderIdentity",
+              CASE WHEN u.date_of_birth IS NULL THEN NULL
+                ELSE date_part('year', age(current_date, u.date_of_birth))::int END AS age,
+              COALESCE(
+                json_agg(json_build_object('id', ph.id, 'contentType', ph.content_type)
+                  ORDER BY ph.is_primary DESC, ph.created_at ASC)
+                  FILTER (WHERE ph.id IS NOT NULL), '[]'::json
+              ) AS photos
+       FROM app_users me
+       JOIN user_preferences mine_pref ON mine_pref.user_id = me.id
+       JOIN app_users u ON u.id <> me.id AND u.status = 'active'
+         AND u.email_verified_at IS NOT NULL
+         AND u.age_assurance_status IN ('verified', 'not_started')
+         AND u.date_of_birth IS NOT NULL
+       JOIN user_profiles p ON p.user_id = u.id AND p.visibility = 'discoverable'
+       JOIN user_preferences candidate_pref ON candidate_pref.user_id = u.id AND candidate_pref.show_me = true
+       LEFT JOIN profile_photos ph ON ph.user_id = u.id AND ph.moderation_status = 'approved'
+       WHERE me.id = $1
+         AND me.status = 'active' AND me.email_verified_at IS NOT NULL
+         AND me.age_assurance_status IN ('verified', 'not_started')
+         AND mine_pref.show_me = true
+         AND date_part('year', age(current_date, u.date_of_birth)) BETWEEN mine_pref.min_age AND mine_pref.max_age
+         AND date_part('year', age(current_date, me.date_of_birth)) BETWEEN candidate_pref.min_age AND candidate_pref.max_age
+         AND (cardinality(mine_pref.interested_in) = 0 OR lower(replace(coalesce(p.gender_identity, ''), ' ', '_')) = ANY(mine_pref.interested_in))
+         AND (cardinality(candidate_pref.interested_in) = 0 OR lower(replace(coalesce((SELECT mp.gender_identity FROM user_profiles mp WHERE mp.user_id = me.id), ''), ' ', '_')) = ANY(candidate_pref.interested_in))
+         AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE
+           (b.blocker_user_id = me.id AND b.blocked_user_id = u.id) OR
+           (b.blocker_user_id = u.id AND b.blocked_user_id = me.id))
+         AND NOT EXISTS (SELECT 1 FROM user_swipes s WHERE s.actor_user_id = me.id AND s.target_user_id = u.id)
+         AND NOT EXISTS (SELECT 1 FROM user_matches m WHERE
+           (m.user_low_id = LEAST(me.id, u.id) AND m.user_high_id = GREATEST(me.id, u.id)))
+         AND ($2::uuid IS NULL OR u.id > $2::uuid)
+       GROUP BY p.user_id, p.display_name, p.bio, p.gender_identity, u.date_of_birth
+       ORDER BY u.id ASC
+       LIMIT $3`,
+      [userId, query.cursor ?? null, limit],
+    );
+    const rows = result.rows;
+    return {
+      items: rows,
+      nextCursor: rows.length === limit ? rows[rows.length - 1].userId : null,
+    };
+  }
+
+  async swipe(userId: string, dto: SwipeDto) {
+    if (userId === dto.targetUserId) throw new BadRequestException('You cannot interact with your own profile');
+    const client = await this.db.connect();
+    try {
+      await client.query('BEGIN');
+      const eligible = await client.query(
+        `SELECT u.id
+         FROM app_users u
+         JOIN user_profiles p ON p.user_id = u.id AND p.visibility = 'discoverable'
+         JOIN user_preferences pref ON pref.user_id = u.id AND pref.show_me = true
+         WHERE u.id = $1 AND u.status = 'active' AND u.email_verified_at IS NOT NULL
+           AND u.date_of_birth IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE
+             (b.blocker_user_id = $2 AND b.blocked_user_id = u.id) OR
+             (b.blocker_user_id = u.id AND b.blocked_user_id = $2))
+         FOR UPDATE OF u`,
+        [dto.targetUserId, userId],
+      );
+      if (!eligible.rows[0]) throw new BadRequestException('This profile is unavailable');
+      await client.query(
+        `INSERT INTO user_swipes (actor_user_id, target_user_id, action)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (actor_user_id, target_user_id)
+         DO UPDATE SET action = EXCLUDED.action, updated_at = now()`,
+        [userId, dto.targetUserId, dto.action],
+      );
+
+      let match = null;
+      if (dto.action === 'like') {
+        const reciprocal = await client.query(
+          `SELECT 1 FROM user_swipes
+           WHERE actor_user_id = $1 AND target_user_id = $2 AND action = 'like'`,
+          [dto.targetUserId, userId],
+        );
+        if (reciprocal.rows[0]) {
+          const inserted = await client.query(
+            `INSERT INTO user_matches (user_low_id, user_high_id)
+             VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid))
+             ON CONFLICT (user_low_id, user_high_id) DO NOTHING
+             RETURNING id`,
+            [userId, dto.targetUserId],
+          );
+          match = inserted.rows[0] ?? null;
+        }
+      }
+      await client.query('COMMIT');
+      return { action: dto.action, matched: Boolean(match), matchId: match?.id ?? null };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+}
