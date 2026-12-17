@@ -24,7 +24,7 @@ This repository includes a development container for the API and staff operation
 
    ```bash
    cd apps/admin
-   NEXT_PUBLIC_API_BASE_URL=http://localhost:3000 npm run dev
+   npm run dev
    ```
 
 7. Open the **Ports** tab and open port **3001**. The API health endpoint is available at `/v1/health` on port **3000**.
@@ -36,7 +36,7 @@ This repository includes a development container for the API and staff operation
 - Port 5432: local PostgreSQL with PostGIS.
 - Port 6379: local Redis.
 
-The console requires a real, active, email-verified moderator/admin account. No staff account is seeded, and the local environment does not bypass staff authorization. Email delivery requires Resend credentials; private photo uploads require AWS S3 configuration. Those integrations are not simulated.
+The Next.js server proxies browser requests from `/api-proxy` to the API on `127.0.0.1:3000`, avoiding cross-port browser-origin and cookie issues in Codespaces. Set `API_INTERNAL_URL` only if the API is running at a different address. The console requires a real, active, email-verified moderator/admin account. No staff account is seeded, and the local environment does not bypass staff authorization. Email delivery requires Resend credentials; private photo uploads require AWS S3 configuration. Those integrations are not simulated.
 
 ## Important scope and safety notes
 
