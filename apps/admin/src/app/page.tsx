@@ -12,6 +12,16 @@ type Report = {
   createdAt: string;
 };
 
+type RiskCase = {
+  caseId: string;
+  userId: string;
+  status: string;
+  riskScore: number;
+  signalSummary: Record<string, number>;
+  firstSeenAt: string;
+  lastSeenAt: string;
+};
+
 type Photo = {
   photoId: string;
   userId: string;
@@ -50,9 +60,12 @@ export default function HomePage() {
   const [token, setToken] = useState('');
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
+  const [riskCases, setRiskCases] = useState<RiskCase[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyPhoto, setBusyPhoto] = useState('');
   const [busyReport, setBusyReport] = useState('');
+  const [busyRisk, setBusyRisk] = useState('');
+  const [riskNotes, setRiskNotes] = useState<Record<string, string>>({});
   const [resolutionNotes, setResolutionNotes] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -62,12 +75,14 @@ export default function HomePage() {
     setLoading(true);
     setError('');
     try {
-      const [photoResult, reportResult] = await Promise.all([
+      const [photoResult, reportResult, riskResult] = await Promise.all([
         apiRequest<{ items: Photo[] }>('/admin/moderation/photos/pending', accessToken),
         apiRequest<{ items: Report[] }>('/admin/moderation/user-reports/open', accessToken),
+        apiRequest<{ items: RiskCase[] }>('/admin/moderation/trust-risk/open', accessToken),
       ]);
       setPhotos(photoResult.items);
       setReports(reportResult.items);
+      setRiskCases(riskResult.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load moderation queue');
       if (err instanceof Error && /unauthorized|forbidden|expired/i.test(err.message)) setToken('');
@@ -155,6 +170,34 @@ export default function HomePage() {
       setError(err instanceof Error ? err.message : 'Safety report review failed');
     } finally {
       setBusyReport('');
+    }
+  }
+
+
+  async function reviewRiskCase(item: RiskCase, action: 'investigating' | 'cleared' | 'actioned') {
+    const note = riskNotes[item.caseId]?.trim() ?? '';
+    if (!note) {
+      setError('Add a staff review note before updating a risk case.');
+      return;
+    }
+    setBusyRisk(item.caseId);
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest('/admin/moderation/trust-risk/review', token, {
+        method: 'POST',
+        body: JSON.stringify({ caseId: item.caseId, action, note }),
+      });
+      if (action === 'investigating') {
+        setRiskCases((current) => current.map((row) => row.caseId === item.caseId ? { ...row, status: action } : row));
+      } else {
+        setRiskCases((current) => current.filter((row) => row.caseId !== item.caseId));
+      }
+      setNotice(`Risk case marked ${action.replace('_', ' ')}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Risk case review failed');
+    } finally {
+      setBusyRisk('');
     }
   }
 
@@ -246,6 +289,34 @@ export default function HomePage() {
                       <button className="quiet" disabled={busyReport === report.reportId} onClick={() => void reviewReport(report, 'investigating')}>Investigate</button>
                       <button className="approve" disabled={busyReport === report.reportId || !(resolutionNotes[report.reportId] ?? '').trim()} onClick={() => void reviewReport(report, 'actioned')}>Action</button>
                       <button className="reject" disabled={busyReport === report.reportId || !(resolutionNotes[report.reportId] ?? '').trim()} onClick={() => void reviewReport(report, 'dismissed')}>Dismiss</button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            <div className="section-heading" style={{ marginTop: 48 }}>
+              <div><p className="eyebrow">AUTOMATED SIGNALS · HUMAN DECISIONS</p><h2>Behavioral risk review</h2></div>
+              <span className="queue-count">{riskCases.length} open cases</span>
+            </div>
+            <p className="muted-copy">Heuristic signals identify unusual swipe volume and repetitive messaging. A score creates a review case only; it does not automatically suspend or permanently ban a member.</p>
+            {riskCases.length === 0 ? (
+              <div className="empty-state"><strong>No behavioral risk cases.</strong><span>New cases will appear when activity crosses the review thresholds.</span></div>
+            ) : (
+              <div className="safety-report-list">
+                {riskCases.map((item) => (
+                  <article className="review-card" key={item.caseId}>
+                    <div className="review-meta">
+                      <div><h3>Risk score {item.riskScore}/100</h3><span>Member ID: {item.userId}</span></div>
+                      <span className="file-tag">{item.status}</span>
+                    </div>
+                    <p className="muted-copy">Signals: {Object.entries(item.signalSummary).map(([key, value]) => `${key.replaceAll('_', ' ')}: ${value}`).join(' · ')}</p>
+                    <p className="muted-copy">Last observed: {new Date(item.lastSeenAt).toLocaleString()}</p>
+                    <label className="reason-field">Staff review note<textarea rows={2} maxLength={1000} value={riskNotes[item.caseId] ?? ''} onChange={(event) => setRiskNotes((current) => ({ ...current, [item.caseId]: event.target.value }))} placeholder="Document evidence and decision" /></label>
+                    <div className="decision-actions">
+                      <button className="quiet" disabled={busyRisk === item.caseId} onClick={() => void reviewRiskCase(item, 'investigating')}>Investigate</button>
+                      <button className="approve" disabled={busyRisk === item.caseId || !(riskNotes[item.caseId] ?? '').trim()} onClick={() => void reviewRiskCase(item, 'cleared')}>Clear case</button>
+                      <button className="reject" disabled={busyRisk === item.caseId || !(riskNotes[item.caseId] ?? '').trim()} onClick={() => void reviewRiskCase(item, 'actioned')}>Record action</button>
                     </div>
                   </article>
                 ))}
