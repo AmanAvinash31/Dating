@@ -1,7 +1,7 @@
-import { Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
@@ -41,4 +41,43 @@ export class MediaService {
     );
     return { uploadUrl, method: 'PUT', requiredHeaders: { 'Content-Type': dto.contentType }, expiresInSeconds: 300, moderationStatus: 'pending' };
   }
+  async finalizePhotoUpload(userId: string, photoId: string) {
+    if (!this.s3 || !this.bucket) {
+      throw new ServiceUnavailableException('Photo storage is not configured');
+    }
+    const photoResult = await this.db.query(
+      `SELECT id, object_key, content_type, byte_size, uploaded_at
+       FROM profile_photos WHERE id = $1 AND user_id = $2`,
+      [photoId, userId],
+    );
+    const photo = photoResult.rows[0];
+    if (!photo) throw new NotFoundException('Photo upload not found');
+    if (photo.uploaded_at) return { photoId, uploaded: true, moderationStatus: 'pending' };
+
+    let head;
+    try {
+      head = await this.s3.send(new HeadObjectCommand({
+        Bucket: this.bucket,
+        Key: photo.object_key,
+      }));
+    } catch {
+      throw new BadRequestException('Photo has not been uploaded to storage');
+    }
+    if (
+      head.ContentLength !== photo.byte_size ||
+      head.ContentType !== photo.content_type ||
+      head.Metadata?.owner !== userId
+    ) {
+      throw new BadRequestException('Uploaded photo metadata does not match the authorized upload');
+    }
+
+    const updated = await this.db.query(
+      `UPDATE profile_photos SET uploaded_at = now()
+       WHERE id = $1 AND user_id = $2 AND uploaded_at IS NULL
+       RETURNING id`,
+      [photoId, userId],
+    );
+    return { photoId, uploaded: true, moderationStatus: 'pending', finalized: Boolean(updated.rows[0]) };
+  }
+
 }
