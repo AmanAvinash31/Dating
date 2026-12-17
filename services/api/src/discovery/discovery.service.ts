@@ -27,22 +27,22 @@ export class DiscoveryService {
                   FILTER (WHERE ph.id IS NOT NULL), '[]'::json
               ) AS photos
        FROM app_users me
-       JOIN user_preferences mine_pref ON mine_pref.user_id = me.id
+       LEFT JOIN user_preferences mine_pref ON mine_pref.user_id = me.id
        JOIN app_users u ON u.id <> me.id AND u.status = 'active'
          AND u.email_verified_at IS NOT NULL
          AND u.age_assurance_status IN ('verified', 'not_started')
          AND u.date_of_birth IS NOT NULL
        JOIN user_profiles p ON p.user_id = u.id AND p.visibility = 'discoverable'
-       JOIN user_preferences candidate_pref ON candidate_pref.user_id = u.id AND candidate_pref.show_me = true
+       LEFT JOIN user_preferences candidate_pref ON candidate_pref.user_id = u.id
        LEFT JOIN profile_photos ph ON ph.user_id = u.id AND ph.moderation_status = 'approved'
        WHERE me.id = $1
          AND me.status = 'active' AND me.email_verified_at IS NOT NULL
          AND me.age_assurance_status IN ('verified', 'not_started')
-         AND mine_pref.show_me = true
-         AND date_part('year', age(current_date, u.date_of_birth)) BETWEEN mine_pref.min_age AND mine_pref.max_age
-         AND date_part('year', age(current_date, me.date_of_birth)) BETWEEN candidate_pref.min_age AND candidate_pref.max_age
-         AND (cardinality(mine_pref.interested_in) = 0 OR lower(replace(coalesce(p.gender_identity, ''), ' ', '_')) = ANY(mine_pref.interested_in))
-         AND (cardinality(candidate_pref.interested_in) = 0 OR lower(replace(coalesce((SELECT mp.gender_identity FROM user_profiles mp WHERE mp.user_id = me.id), ''), ' ', '_')) = ANY(candidate_pref.interested_in))
+         AND COALESCE(mine_pref.show_me, true) = true
+         AND date_part('year', age(current_date, u.date_of_birth)) BETWEEN COALESCE(mine_pref.min_age, 18) AND COALESCE(mine_pref.max_age, 99)
+         AND date_part('year', age(current_date, me.date_of_birth)) BETWEEN COALESCE(candidate_pref.min_age, 18) AND COALESCE(candidate_pref.max_age, 99)
+         AND (cardinality(COALESCE(mine_pref.interested_in, '{}'::text[])) = 0 OR lower(replace(coalesce(p.gender_identity, ''), ' ', '_')) = ANY(COALESCE(mine_pref.interested_in, '{}'::text[])))
+         AND (cardinality(COALESCE(candidate_pref.interested_in, '{}'::text[])) = 0 OR lower(replace(coalesce((SELECT mp.gender_identity FROM user_profiles mp WHERE mp.user_id = me.id), ''), ' ', '_')) = ANY(COALESCE(candidate_pref.interested_in, '{}'::text[])))
          AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE
            (b.blocker_user_id = me.id AND b.blocked_user_id = u.id) OR
            (b.blocker_user_id = u.id AND b.blocked_user_id = me.id))
@@ -67,12 +67,19 @@ export class DiscoveryService {
     const client = await this.db.connect();
     try {
       await client.query('BEGIN');
+      await client.query(
+        `SELECT pg_advisory_xact_lock(hashtextextended(
+          LEAST($1::text, $2::text) || ':' || GREATEST($1::text, $2::text), 0
+        ))`,
+        [userId, dto.targetUserId],
+      );
       const eligible = await client.query(
         `SELECT u.id
          FROM app_users u
          JOIN user_profiles p ON p.user_id = u.id AND p.visibility = 'discoverable'
          JOIN user_preferences pref ON pref.user_id = u.id AND pref.show_me = true
          WHERE u.id = $1 AND u.status = 'active' AND u.email_verified_at IS NOT NULL
+           AND EXISTS (SELECT 1 FROM app_users actor WHERE actor.id = $2 AND actor.status = 'active' AND actor.email_verified_at IS NOT NULL)
            AND u.date_of_birth IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE
              (b.blocker_user_id = $2 AND b.blocked_user_id = u.id) OR
