@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createHmac } from 'node:crypto';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 
@@ -6,11 +8,12 @@ type ActivityType = 'swipe' | 'message';
 
 @Injectable()
 export class TrustRiskService {
-  constructor(@Inject(PG_POOL) private readonly db: Pool) {}
+  constructor(@Inject(PG_POOL) private readonly db: Pool, private readonly config: ConfigService) {}
 
   async recordActivity(userId: string, type: ActivityType, normalizedContent?: string) {
+    const hmacKey = this.config.get<string>('TRUST_SIGNAL_HMAC_SECRET') ?? this.config.getOrThrow<string>('JWT_ACCESS_SECRET');
     const eventHash = normalizedContent
-      ? (await import('node:crypto')).createHash('sha256').update(normalizedContent).digest('hex')
+      ? createHmac('sha256', hmacKey).update(normalizedContent).digest('hex')
       : null;
     await this.db.query(
       'INSERT INTO trust_activity_events (user_id, event_type, event_hash) VALUES ($1, $2, $3)',
