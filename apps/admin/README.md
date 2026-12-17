@@ -1,6 +1,6 @@
 # Dating Operations Console
 
-The Next.js staff console provides human photo moderation and a member-safety report review queue. Staff can triage, investigate, action or dismiss reports; closure requires an internal resolution note, and all decisions are audited.
+The Next.js staff console provides human photo moderation, member-safety report review and behavioral trust-risk case review. Risk cases are triage signals, not automated bans; moderators must document investigation, clearance or action decisions. Staff can triage, investigate, action or dismiss reports; closure requires an internal resolution note, and all decisions are audited.
 
 ## Local development
 
