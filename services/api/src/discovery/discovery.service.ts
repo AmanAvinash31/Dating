@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { DiscoveryQueryDto, SwipeDto } from './discovery.dto';
@@ -9,6 +9,18 @@ export class DiscoveryService {
   constructor(@Inject(PG_POOL) private readonly db: Pool, private readonly media: MediaService) {}
 
   async getCandidates(userId: string, query: DiscoveryQueryDto) {
+    const account = await this.db.query(
+      `SELECT status, email_verified_at, age_assurance_status
+       FROM app_users WHERE id = $1`,
+      [userId],
+    );
+    const currentUser = account.rows[0];
+    if (!currentUser || currentUser.status !== 'active' || !currentUser.email_verified_at) {
+      throw new ForbiddenException('An active, email-verified account is required');
+    }
+    if (currentUser.age_assurance_status !== 'verified') {
+      throw new ForbiddenException('Complete age verification before using discovery');
+    }
     const limit = query.limit === undefined ? 20 : Number(query.limit);
     if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
       throw new BadRequestException('Limit must be between 1 and 50');
