@@ -383,7 +383,7 @@ class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
                     padding: EdgeInsets.all(24),
                     child: CircularProgressIndicator(),
                   ),
-                ),
+                )
               else if (_photos.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
