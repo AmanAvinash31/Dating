@@ -94,3 +94,9 @@ Authenticated REST endpoints:
 Live chat uses Socket.IO namespace `/chat`. Connect with the short-lived access JWT in `auth.token`, then emit `match:join` with `{ "matchId": "<uuid>" }`. The server verifies active match membership before joining the room. New messages are persisted through the REST endpoint and then emitted as `chat:message` to the match room. Clients must reconnect with a refreshed access token after expiry.
 
 Only plain text is supported at this stage. Message edits/deletes, delivery/read receipts, attachments, push notifications, moderation queues, message retention policy and end-to-end encryption are not implemented. This is not yet an end-to-end encrypted messenger; transport encryption (TLS) and database/storage controls must be configured in deployment. A blocked or unmatched conversation cannot accept new messages.
+
+## Profile photo upload finalization
+
+After requesting `POST /v1/profiles/me/photos/upload-url`, the authenticated client uploads the bytes directly to the returned private S3 presigned URL using the exact `Content-Type` header. It must then call `POST /v1/profiles/me/photos/finalize` with `{ "photoId": "<id>" }`.
+
+The API verifies the stored object exists and checks its content length, content type and owner metadata against the original server-side upload record before marking it uploaded. The photo remains pending moderation; this endpoint does not approve it or expose a public URL. A production moderation workflow and approved-photo delivery service are still required.
