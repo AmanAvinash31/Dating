@@ -43,8 +43,10 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       final data = response.data as Map;
       final minAge = (data['min_age'] as num?)?.toDouble() ?? 18;
       final maxAge = (data['max_age'] as num?)?.toDouble() ?? 99;
-      _ages = RangeValues(minAge.clamp(18, 99), maxAge.clamp(minAge.clamp(18, 99), 99));
-      _distance = ((data['max_distance_km'] as num?) ?? 50).toDouble().clamp(1, 500);
+      final boundedMinAge = minAge.clamp(18.0, 99.0).toDouble();
+      final boundedMaxAge = maxAge.clamp(boundedMinAge, 99.0).toDouble();
+      _ages = RangeValues(boundedMinAge, boundedMaxAge);
+      _distance = ((data['max_distance_km'] as num?) ?? 50).toDouble().clamp(1.0, 500.0).toDouble();
       _showMe = data['show_me'] as bool? ?? true;
       final selected = data['interested_in'];
       if (selected is List) {
