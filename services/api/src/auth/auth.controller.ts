@@ -3,6 +3,9 @@ import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { VerifyEmailDto } from './dto/verify-email.dto';
+import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -12,6 +15,32 @@ export class AuthController {
   @HttpCode(HttpStatus.ACCEPTED)
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
+  }
+
+  @Post('verify-email')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  verifyEmail(@Body() dto: VerifyEmailDto) {
+    return this.auth.verifyEmail(dto);
+  }
+
+  @Post('resend-verification')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async resendVerification(@Body() dto: RequestPasswordResetDto) {
+    await this.auth.resendVerification(dto.email);
+    return { message: 'If the account requires verification, an email will be sent when delivery is available.' };
+  }
+
+  @Post('request-password-reset')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async requestPasswordReset(@Body() dto: RequestPasswordResetDto) {
+    await this.auth.requestPasswordReset(dto.email);
+    return { message: 'If an eligible account exists, password reset instructions will be sent.' };
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.auth.resetPassword(dto);
   }
 
   @Post('login')
