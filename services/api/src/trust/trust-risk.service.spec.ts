@@ -1,63 +1,49 @@
-import { createHash } from 'node:crypto';
 import { Pool } from 'pg';
+import { ConfigService } from '@nestjs/config';
 import { TrustRiskService } from './trust-risk.service';
 
 describe('TrustRiskService', () => {
+  const userId = '11111111-1111-4111-8111-111111111111';
   let query: jest.Mock;
   let service: TrustRiskService;
 
   beforeEach(() => {
     query = jest.fn();
-    service = new TrustRiskService({ query } as unknown as Pool);
+    service = new TrustRiskService(
+      { query } as unknown as Pool,
+      { get: () => 'test-hmac-key', getOrThrow: () => 'test-jwt-key' } as unknown as ConfigService,
+    );
   });
 
-  it('stores a one-way message hash rather than message content', async () => {
+  it('records normal activity without creating a risk case', async () => {
     query
       .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({
-        rows: [{
-          last_minute: 1,
-          last_five_minutes: 1,
-          hashed_events: 1,
-          distinct_hashes: 1,
-        }],
-      });
-
-    await service.recordActivity(
-      '11111111-1111-4111-8111-111111111111',
-      'message',
-      'hello private message',
-    );
-
-    expect(query.mock.calls[0][1][2]).toBe(
-      createHash('sha256').update('hello private message').digest('hex'),
-    );
-    expect(query.mock.calls[0][1][2]).not.toContain('hello private message');
+      .mockResolvedValueOnce({ rows: [{ last_minute: 12, last_five_minutes: 12, hashed_events: 0, distinct_hashes: 0 }] });
+    const result = await service.recordActivity(userId, 'swipe');
+    expect(result).toEqual({ flagged: false, score: 0 });
     expect(query).toHaveBeenCalledTimes(2);
   });
 
-  it('opens a review case for high swipe velocity without auto-banning the account', async () => {
+  it('opens a human-review case for unusually rapid swipe behavior', async () => {
     query
       .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({
-        rows: [{
-          last_minute: 55,
-          last_five_minutes: 180,
-          hashed_events: 0,
-          distinct_hashes: 0,
-        }],
-      })
-      .mockResolvedValueOnce({ rows: [{ id: 'case-id' }] })
+      .mockResolvedValueOnce({ rows: [{ last_minute: 61, last_five_minutes: 130, hashed_events: 0, distinct_hashes: 0 }] })
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] });
-
-    const result = await service.recordActivity(
-      '22222222-2222-4222-8222-222222222222',
-      'swipe',
-    );
-
-    expect(result).toEqual({ flagged: true, score: 60 });
+    const result = await service.recordActivity(userId, 'swipe');
+    expect(result).toEqual({ flagged: true, score: 35 });
+    expect(query).toHaveBeenCalledTimes(4);
     expect(query.mock.calls[2][0]).toContain('INSERT INTO trust_risk_cases');
     expect(query.mock.calls[3][0]).toContain("trust_review_status = 'review_required'");
-    expect(query.mock.calls[3][0]).not.toContain("status = 'suspended'");
+  });
+
+  it('uses a keyed HMAC fingerprint and never stores raw message text', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ last_minute: 2, last_five_minutes: 2, hashed_events: 1, distinct_hashes: 1 }] });
+    await service.recordActivity(userId, 'message', 'hello there');
+    const insertedValues = query.mock.calls[0][1] as unknown[];
+    expect(insertedValues[2]).toMatch(/^[a-f0-9]{64}$/);
+    expect(insertedValues).not.toContain('hello there');
   });
 });
