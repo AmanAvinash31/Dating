@@ -208,6 +208,10 @@ export default function HomePage() {
       setToken('');
       setPhotos([]);
       setReports([]);
+      setRiskCases([]);
+      setRiskNotes({});
+      setResolutionNotes({});
+      setReasons({});
       setNotice('Signed out.');
     }
   }
