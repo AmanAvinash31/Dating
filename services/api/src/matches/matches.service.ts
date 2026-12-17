@@ -84,11 +84,11 @@ export class MatchesService {
        ORDER BY created_at DESC, id DESC LIMIT $4`,
       [matchId, query.before ?? null, query.beforeId ?? null, limit],
     );
+    const oldestMessage = result.rows[result.rows.length - 1];
     return {
       items: result.rows.reverse(),
-      nextCursor: result.rows.length === limit
-        ? { before: result.rows[result.rows.length - 1].createdAt,
-          beforeId: result.rows[result.rows.length - 1].id }
+      nextCursor: result.rows.length === limit && oldestMessage
+        ? { before: oldestMessage.createdAt, beforeId: oldestMessage.id }
         : null,
     };
   }
