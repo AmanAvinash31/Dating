@@ -31,6 +31,7 @@ class ApiClient {
         onError: (error, handler) async {
           final path = error.requestOptions.path;
           final canRefresh = error.response?.statusCode == 401 &&
+              error.requestOptions.extra['authRetry'] != true &&
               !path.endsWith('/auth/login') &&
               !path.endsWith('/auth/refresh') &&
               !path.endsWith('/auth/register');
@@ -47,6 +48,7 @@ class ApiClient {
           }
 
           final request = error.requestOptions;
+          request.extra['authRetry'] = true;
           request.headers['Authorization'] = 'Bearer $token';
           try {
             final response = await dio.fetch<dynamic>(request);
