@@ -2,6 +2,16 @@
 
 Flutter client foundation for account registration, sign-in and profile setup.
 
+## Generate native platform projects
+
+The repository keeps the Flutter Dart source separate from generated native scaffolding. Before building locally, run:
+
+```bash
+bash tool/bootstrap_platforms.sh
+```
+
+This generates Android and iOS projects and adds the iOS photo-library usage description required by the profile-photo picker. Android debug APK compilation is part of Mobile CI; an iOS build requires macOS with Xcode.
+
 ## Configure API access
 
 The API base URL is supplied at build/run time with a Dart define:
