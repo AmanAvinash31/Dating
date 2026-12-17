@@ -57,9 +57,11 @@ class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
     } on DioException catch (error) {
       final data = error.response?.data;
       if (mounted) {
-        setState(() => _error = data is Map
-            ? data['message']?.toString()
-            : 'Could not load your photos.');
+        setState(() {
+          _error = data is Map
+              ? data['message']?.toString()
+              : 'Could not load your photos.';
+        });
       }
     } finally {
       if (mounted) setState(() => _loadingPhotos = false);
@@ -133,8 +135,10 @@ class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
       final data = error.response?.data;
       final detail = data is Map ? data['message']?.toString() : null;
       if (mounted) {
-        setState(() => _error = detail ??
-            'Photo upload failed. Check your connection and storage configuration.');
+        setState(() {
+          _error = detail ??
+              'Photo upload failed. Check your connection and storage configuration.';
+        });
       }
     } catch (error) {
       if (mounted) {
@@ -161,9 +165,11 @@ class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
     } on DioException catch (error) {
       final data = error.response?.data;
       if (mounted) {
-        setState(() => _error = data is Map
-            ? data['message']?.toString()
-            : 'Could not update your primary photo.');
+        setState(() {
+          _error = data is Map
+              ? data['message']?.toString()
+              : 'Could not update your primary photo.';
+        });
       }
     } finally {
       if (mounted) setState(() => _busyPhotoId = null);
@@ -205,9 +211,11 @@ class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
     } on DioException catch (error) {
       final data = error.response?.data;
       if (mounted) {
-        setState(() => _error = data is Map
-            ? data['message']?.toString()
-            : 'Could not delete this photo.');
+        setState(() {
+          _error = data is Map
+              ? data['message']?.toString()
+              : 'Could not delete this photo.';
+        });
       }
     } finally {
       if (mounted) setState(() => _busyPhotoId = null);
@@ -370,10 +378,12 @@ class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
               ),
               const SizedBox(height: 12),
               if (_loadingPhotos)
-                const Center(child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: CircularProgressIndicator(),
-                ))
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: CircularProgressIndicator(),
+                  ),
+                ),
               else if (_photos.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
