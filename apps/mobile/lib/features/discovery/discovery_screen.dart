@@ -302,14 +302,41 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
 
   Widget _emptyState() {
     if (_error != null) {
+      final ageGate = _error!.toLowerCase().contains('age verification');
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_error!, textAlign: TextAlign.center),
-            const SizedBox(height: 14),
-            FilledButton(onPressed: _loadProfiles, child: const Text('Try again')),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                ageGate ? Icons.verified_user_outlined : Icons.cloud_off_outlined,
+                size: 52,
+                color: const Color(0xFF176B55),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                ageGate ? 'Age verification required' : 'Discovery is unavailable',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                ageGate
+                    ? 'To protect everyone on the platform, independent age verification must be completed before discovering or matching. The verification provider is not connected yet.'
+                    : _error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.black54, height: 1.5),
+              ),
+              const SizedBox(height: 18),
+              OutlinedButton(
+                onPressed: _loading ? null : _loadProfiles,
+                child: const Text('Check again'),
+              ),
+            ],
+          ),
         ),
       );
     }
