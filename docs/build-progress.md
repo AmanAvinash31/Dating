@@ -6,7 +6,7 @@ This tracker separates implementation from verification. A feature is not produc
 
 ## Overall progress
 
-**Estimated overall completion: 27%**
+**Estimated overall completion: 28%**
 
 This is a planning estimate across the complete mobile application, backend, admin console, safety systems, payments, cloud operations, QA and launch. It is not a claim of production readiness.
 
@@ -18,8 +18,8 @@ This is a planning estimate across the complete mobile application, backend, adm
 | Discovery and matching | 70% | Eligibility filters, reciprocal preferences, swipe and mutual-match persistence. Need tests, product tuning, geospatial opt-in and complete UX. |
 | Match management and chat | 55% | Match list, persistent text messages, Socket.IO room authorization, block/unmatch/report. Need receipts, notifications, retention controls, scaling and client UI. |
 | Safety and moderation | 40% | Block/report APIs, staff-role authorization, pending-photo review queue, short-lived private previews, moderation audit events and self-review prevention. Need full case management, escalation, appeals, scam operations and policies. |
-| Mobile application | 10% | Flutter project shell only. Core onboarding, discovery, chat and account screens remain. |
-| Admin dashboard | 22% | Staff sign-in, in-memory access token handling, pending-photo review queue, temporary private previews and approve/reject actions. Need verified admin CI, member/support tools, analytics, MFA/SSO and broader audit views. |
+| Mobile application | 18% | Flutter registration screen with date-of-birth selection, 18+ confirmation, client-side password guidance and API registration call. Widget test and Flutter CI are committed; CI verification is pending. Email deep links, sign-in/session, profile, discovery and chat screens remain. |
+| Admin dashboard | 25% | Staff sign-in, in-memory access token handling, pending-photo review queue, temporary private previews and approve/reject actions. Admin CI passed. Member/support tools, analytics, MFA/SSO and broader audit views remain. |
 | AI compatibility and fraud detection | 5% | Architecture direction only. Feature engineering, model evaluation, human review and monitoring remain. |
 | Payments and subscriptions | 0% | Not implemented. |
 | Cloud deployment and launch readiness | 5% | Local compose and CI foundation. Cloud infrastructure, observability, backups, security review and release validation remain. |
@@ -46,17 +46,17 @@ Do not count a workstream as production-ready without evidence for all applicabl
 
 ## Latest verification snapshot
 
-- API CI for the staff photo-moderation module completed successfully, including `npm install` and `npm run build`.
-- The first Admin CI attempt failed during Node setup because npm caching referenced a lockfile that is not committed; the workflow was corrected to remove that cache dependency and rerun.
-- The staff console code is committed; its build must pass before it is marked CI-verified.
+- API CI passed for the staff photo-moderation module and the self-review prevention change (`npm install` and `npm run build`).
+- Admin CI passed for the Next.js staff console (`npm install` and `npm run build`). An earlier attempt failed because the workflow expected a lockfile; the workflow was corrected and the rerun passed.
+- Flutter registration code, widget test and Mobile CI workflow are committed. Flutter CI is running; do not mark mobile as CI-verified until it completes.
 - No live AWS bucket, database migration execution, end-to-end user journey, or production deployment has been validated.
 
 ## Next milestones
 
-1. Complete and validate profile photo uploads; then build a moderation review workflow and safe delivery.
-2. Add automated API unit/integration tests and database migration execution validation.
-3. Build Flutter onboarding, profile, discovery, match and chat flows.
-4. Build admin moderation and support console.
-5. Implement fraud/scam signals with human review and appeal paths.
-6. Implement notifications, subscription entitlements and compliant payments.
-7. Provision staging/production infrastructure and complete security, privacy, load and recovery testing.
+1. Complete Flutter CI and add email verification and sign-in/session flows.
+2. Build the member profile editor and preferences screens.
+3. Add safe member-facing approved-photo delivery.
+4. Build Flutter discovery, matching and chat experiences against the existing API contracts.
+5. Expand admin tools to member reports, support, appeals and operational analytics.
+6. Implement fraud/scam signals with human review and appeal paths.
+7. Implement notifications, subscription entitlements, compliant payments and production cloud infrastructure.
