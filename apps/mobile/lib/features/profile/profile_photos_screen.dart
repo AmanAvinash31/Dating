@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -18,7 +16,6 @@ class ProfilePhotosScreen extends StatefulWidget {
 class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
   final _picker = ImagePicker();
   final List<Map<String, dynamic>> _photos = [];
-  Uint8List? _preview;
   bool _uploading = false;
   bool _loadingPhotos = true;
   String? _message;
@@ -125,7 +122,6 @@ class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
 
       if (!mounted) return;
       setState(() {
-        _preview = bytes;
         _message = 'Upload complete. Your photo is waiting for a safety review before it can appear to other members.';
       });
       await _loadPhotos();
@@ -341,7 +337,7 @@ class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
                 const SizedBox(height: 10),
               ],
               FilledButton.icon(
-                onPressed: _uploading ? null : _chooseAndUpload,
+                onPressed: _uploading || _photos.length >= 6 ? null : _chooseAndUpload,
                 icon: _uploading
                     ? const SizedBox(
                         height: 18,
@@ -387,10 +383,6 @@ class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
                   ),
                   itemBuilder: (context, index) => _photoCard(_photos[index]),
                 ),
-              if (_preview != null) ...[
-                const SizedBox(height: 14),
-                const Text('Latest upload preview is shown after the photo is added to the list.'),
-              ],
               const SizedBox(height: 14),
               const Text(
                 'JPEG, PNG and WebP · Up to 10 MB each · Pending photos stay private until reviewed.',
