@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
-import { BlockUserDto, MessageQueryDto, ReportMessageDto, SendMessageDto } from './matches.dto';
+import { BlockUserDto, MessageQueryDto, ReportMessageDto, ReportUserDto, SendMessageDto } from './matches.dto';
 
 @Injectable()
 export class MatchesService {
@@ -145,6 +145,24 @@ export class MatchesService {
     } finally {
       client.release();
     }
+  }
+
+  async reportUser(userId: string, dto: ReportUserDto) {
+    if (userId === dto.userId) {
+      throw new BadRequestException('You cannot report your own account');
+    }
+    const target = await this.db.query(
+      "SELECT id FROM app_users WHERE id = $1 AND status <> 'closed'",
+      [dto.userId],
+    );
+    if (!target.rows[0]) throw new NotFoundException('Member not found');
+    const result = await this.db.query(
+      `INSERT INTO safety_reports (reporter_user_id, reported_user_id, category, description)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id`,
+      [userId, dto.userId, dto.category, dto.description?.trim() || null],
+    );
+    return { reported: true, reportId: result.rows[0].id };
   }
 
   async reportMessage(userId: string, dto: ReportMessageDto) {
