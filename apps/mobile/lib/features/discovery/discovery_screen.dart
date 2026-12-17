@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../matches/matches_screen.dart';
 
 class DiscoveryScreen extends StatefulWidget {
   const DiscoveryScreen({super.key, required this.accessToken});
@@ -124,6 +125,13 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
       appBar: AppBar(
         title: const Text('Discover'),
         actions: [
+          IconButton(
+            tooltip: 'Your connections',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => MatchesScreen(accessToken: widget.accessToken)),
+            ),
+            icon: const Icon(Icons.chat_bubble_outline_rounded),
+          ),
           IconButton(
             tooltip: 'Refresh discovery',
             onPressed: _loading || _acting ? null : () {
