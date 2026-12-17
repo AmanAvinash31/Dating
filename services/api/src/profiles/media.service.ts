@@ -172,4 +172,85 @@ export class MediaService {
     return { photoId, uploaded: true, moderationStatus: 'pending', sanitized: true };
   }
 
+
+  async listMyPhotos(userId: string) {
+    const result = await this.db.query(
+      `SELECT id, moderation_status AS "moderationStatus",
+              is_primary AS "isPrimary", created_at AS "createdAt",
+              uploaded_at AS "uploadedAt"
+       FROM profile_photos
+       WHERE user_id = $1
+       ORDER BY is_primary DESC, created_at ASC`,
+      [userId],
+    );
+    const approvedIds = result.rows
+      .filter((photo) => photo.moderationStatus === 'approved' && photo.uploadedAt)
+      .map((photo) => photo.id as string);
+    const urls = await this.createApprovedPhotoUrls(approvedIds);
+    return {
+      items: result.rows.map((photo) => ({
+        ...photo,
+        imageUrl: urls.get(photo.id) ?? null,
+      })),
+    };
+  }
+
+  async setPrimaryPhoto(userId: string, photoId: string) {
+    const client = await this.db.connect();
+    try {
+      await client.query('BEGIN');
+      const found = await client.query(
+        `SELECT id FROM profile_photos
+         WHERE id = $1 AND user_id = $2
+           AND moderation_status = 'approved' AND uploaded_at IS NOT NULL
+         FOR UPDATE`,
+        [photoId, userId],
+      );
+      if (!found.rows[0]) throw new NotFoundException('Approved uploaded photo not found');
+      await client.query(
+        'UPDATE profile_photos SET is_primary = false WHERE user_id = $1 AND is_primary = true',
+        [userId],
+      );
+      await client.query(
+        'UPDATE profile_photos SET is_primary = true WHERE id = $1 AND user_id = $2',
+        [photoId, userId],
+      );
+      await client.query('COMMIT');
+      return { photoId, isPrimary: true };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async deletePhoto(userId: string, photoId: string) {
+    const client = await this.db.connect();
+    let objectKey: string | undefined;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query(
+        `SELECT object_key FROM profile_photos
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE`,
+        [photoId, userId],
+      );
+      if (!found.rows[0]) throw new NotFoundException('Photo not found');
+      objectKey = found.rows[0].object_key as string;
+      await client.query('DELETE FROM profile_photos WHERE id = $1 AND user_id = $2', [photoId, userId]);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    if (objectKey && this.s3 && this.bucket) {
+      await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: objectKey }));
+    }
+    return { photoId, deleted: true };
+  }
+
 }
