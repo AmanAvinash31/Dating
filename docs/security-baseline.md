@@ -14,7 +14,8 @@ This is a minimum engineering baseline, not a certification or completed securit
 - Provide block, report, unmatch, appeal, account deletion, and data export workflows.
 - Minimise collection and retention of precise location, identity documents, and sensitive profile data.
 - Do not store raw card numbers or CVV. Verify store purchase receipts server-side and make entitlement updates idempotent.
-- AI risk scores must not be the sole basis for irreversible enforcement; provide human review and appeals.
+- Behavioral risk scores and bot/scam heuristics are review signals only, never the sole basis for irreversible enforcement; require documented human review and an appeal path.
+- Do not retain raw message text in risk telemetry; use keyed fingerprints, short retention windows and a documented deletion job.
 - Maintain incident response, breach assessment, backup/restore, vulnerability management, and penetration-test processes.
 
 Before launch: complete a jurisdiction-specific privacy and safety review, threat model, dependency and secret scans, independent penetration test, and disaster-recovery exercise.
