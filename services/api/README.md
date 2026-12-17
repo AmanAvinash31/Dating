@@ -129,3 +129,24 @@ Discovery and swipe operations require `app_users.age_assurance_status = 'verifi
 ## Profile photo lifecycle management
 
 The owner can list their own photo records, select a primary image, and delete an image using the endpoints above. Pending and rejected photos are listed as status-only records with no image URL. Only approved and finalized images receive short-lived private signed URLs. Primary selection is serialized on the owning account row and is restricted to approved, finalized photos. Deletion removes the database record and attempts to remove its private S3 object; if object deletion fails, migration 0010 records a durable cleanup job for a future retry worker. Apply migration 0010 before using photo deletion. The cleanup queue is persisted but an automated retry worker is not yet deployed.
+
+
+## Behavioral bot and scam-risk monitoring (initial rules engine)
+
+Migration 0011 adds privacy-conscious activity events, trust-risk cases and a staff audit trail. The API records successful swipes and sent messages, then evaluates rolling activity windows:
+
+- More than 45 swipes in 60 seconds creates a review signal.
+- More than 150 swipes in five minutes adds a second signal.
+- More than 18 messages in 60 seconds adds a message-velocity signal.
+- Eight or more messages in ten minutes with no more than two distinct normalized message fingerprints adds a repetitive-message signal.
+
+Message fingerprints use HMAC-SHA-256 with `TRUST_SIGNAL_HMAC_SECRET`; if it is unset, the API falls back to `JWT_ACCESS_SECRET`. Raw message content is not copied into the trust activity table. Set a separate high-entropy HMAC secret per environment for production and rotate it under a documented key-rotation plan.
+
+Staff-only endpoints:
+
+- `GET /v1/admin/moderation/trust-risk/open`
+- `POST /v1/admin/moderation/trust-risk/review` with `{ "caseId": "<uuid>", "action": "investigating", "note": "..." }`; actions are `investigating`, `cleared`, or `actioned`.
+
+Risk cases are human-review signals only. They do not automatically suspend, shadow-ban, or permanently ban accounts. Staff decisions require a note and are written to `trust_risk_audit`. The reviewer cannot review their own account's case. A recorded `actioned` decision is an audit state, not an automatic account suspension.
+
+This is an initial deterministic heuristic layer, not a production-grade AI fraud detector. It does not yet identify device farms, emulator/device integrity, coordinated account clusters, payment scams, stolen identities, or off-platform grooming. It can produce false positives and must be calibrated against labeled data before enforcement policies are introduced. Migration 0011 must be applied before these endpoints operate. A retention/cleanup worker for `trust_activity_events`, richer appeals workflow, provider-backed device signals and model evaluation remain launch requirements.
