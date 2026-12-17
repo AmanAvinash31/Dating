@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'features/auth/register_screen.dart';
+import 'features/auth/welcome_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +37,7 @@ class DatingApp extends StatelessWidget {
           fillColor: Colors.white,
         ),
       ),
-      home: const RegisterScreen(),
+      home: const WelcomeScreen(),
     );
   }
 }
