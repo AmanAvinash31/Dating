@@ -101,6 +101,8 @@ class ApiClient {
     }
   }
 
+  Future<String?> refreshSession() => _refreshAccessToken();
+
   Future<void> logout() async {
     try {
       await dio.post('/auth/logout');
