@@ -43,3 +43,16 @@ export class ReportMessageDto {
   @MaxLength(1000)
   details?: string;
 }
+
+export class ReportUserDto {
+  @IsUUID()
+  userId!: string;
+
+  @IsIn(['harassment', 'scam', 'fake_profile', 'underage', 'sexual_content', 'spam', 'other'])
+  category!: 'harassment' | 'scam' | 'fake_profile' | 'underage' | 'sexual_content' | 'spam' | 'other';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+}
