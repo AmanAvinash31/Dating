@@ -7,6 +7,7 @@ describe('DiscoveryService age assurance', () => {
   let query: jest.Mock;
   let media: Pick<MediaService, 'createApprovedPhotoUrls'>;
   let service: DiscoveryService;
+  const trustRisk = { recordActivity: jest.fn().mockResolvedValue({ flagged: false, score: 0 }) };
 
   beforeEach(() => {
     query = jest.fn();
@@ -14,6 +15,7 @@ describe('DiscoveryService age assurance', () => {
     service = new DiscoveryService(
       { query } as unknown as Pool,
       media as MediaService,
+      trustRisk as any,
     );
   });
 
