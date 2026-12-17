@@ -36,6 +36,10 @@ Do not ship a development HTTP endpoint in a release build. Use HTTPS for stagin
 6. Members can upload JPEG/PNG/WebP photos directly to private S3 storage using a short-lived presigned PUT URL; the API finalizes the upload and keeps it pending moderation.
 7. Discovery preferences are saved through the API, then the discovery screen loads eligible profiles, displays approved photos through short-lived signed GET URLs, and records pass/like actions. Mutual likes show match confirmation. The matches inbox lists active connections; the chat screen sends persisted messages through REST and subscribes to its authorized Socket.IO match room for incoming messages. It also supports reporting received messages, blocking and unmatching. Stable cursor-based loading of older messages is implemented. Typing indicators, delivery/read receipts and push notifications are not implemented yet.
 
+## Mandatory age-assurance gate
+
+The app collects a date of birth and the API rejects self-declared under-18 accounts, but this is not independent age verification. Discovery and swipe APIs fail closed unless the account's age-assurance status is `verified`. No third-party age-assurance provider or manual review workflow is connected yet, so newly registered accounts cannot enter discovery until that capability is integrated and configured. Do not manually mark ordinary accounts as verified.
+
 The shared Dio client retains the HttpOnly refresh cookie in an in-memory cookie jar and coordinates a single refresh request when an API call receives an expired-access-token response. Access tokens remain in memory and are not written to persistent storage. A new sign-in is required after the app process is terminated. Secure email-verification deep links, a full age-assurance provider integration, profile-photo deletion/management and multiple-photo gallery navigation remain future work.
 
 ## Run checks
