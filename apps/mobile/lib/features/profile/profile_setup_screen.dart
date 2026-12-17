@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
 import 'preferences_screen.dart';
+import 'profile_photos_screen.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   const ProfileSetupScreen({super.key, required this.accessToken});
@@ -134,6 +135,15 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 ),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 child: const Text('Continue to discovery preferences'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => ProfilePhotosScreen(accessToken: widget.accessToken)),
+                ),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                icon: const Icon(Icons.add_a_photo_outlined),
+                label: const Text('Add profile photos'),
               ),
             ],
           ),
