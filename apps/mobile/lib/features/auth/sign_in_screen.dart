@@ -38,6 +38,7 @@ class _SignInScreenState extends State<SignInScreen> {
       );
       final token = response.data['accessToken'] as String?;
       if (token == null || token.isEmpty) throw Exception('The server did not return a session token.');
+      ApiClient.instance.setAccessToken(token);
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => ProfileSetupScreen(accessToken: token)),
