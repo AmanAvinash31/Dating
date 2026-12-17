@@ -87,7 +87,8 @@ export class MatchesService {
     return {
       items: result.rows.reverse(),
       nextCursor: result.rows.length === limit
-        ? { before: result.rows[0].createdAt, beforeId: result.rows[0].id }
+        ? { before: result.rows[result.rows.length - 1].createdAt,
+          beforeId: result.rows[result.rows.length - 1].id }
         : null,
     };
   }
