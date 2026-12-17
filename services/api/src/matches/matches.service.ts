@@ -7,6 +7,15 @@ import { BlockUserDto, MessageQueryDto, ReportMessageDto, SendMessageDto } from 
 export class MatchesService {
   constructor(@Inject(PG_POOL) private readonly db: Pool) {}
 
+  async canConnect(userId: string): Promise<boolean> {
+    const result = await this.db.query(
+      `SELECT 1 FROM app_users
+       WHERE id = $1 AND status = 'active' AND email_verified_at IS NOT NULL`,
+      [userId],
+    );
+    return Boolean(result.rows[0]);
+  }
+
   async canAccess(matchId: string, userId: string): Promise<boolean> {
     try {
       await this.assertActiveMember(matchId, userId);
