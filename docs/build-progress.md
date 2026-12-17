@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-18
 
+## Workspace preview setup
+
+- Added a Codespaces dev container with Node.js 22, Docker support and forwarded API/admin/database ports.
+- Added first-run setup to install API/admin dependencies, create a local-only environment file with a generated JWT secret, and start PostgreSQL/PostGIS + Redis.
+- Added an idempotent local migration runner with a schema migration ledger.
+- Added a Codespaces guide. The workspace itself has not yet been created or launched; a user must create the Codespace from GitHub.
+
 This tracker separates implementation from verification. A feature is not production-ready merely because source files have been committed.
 
 ## Overall progress
