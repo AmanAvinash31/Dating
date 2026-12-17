@@ -34,7 +34,7 @@ type Photo = {
   previewExpiresInSeconds: number;
 };
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? '/api-proxy').replace(/\/$/, '');
 
 async function apiRequest<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}/v1${path}`, {
