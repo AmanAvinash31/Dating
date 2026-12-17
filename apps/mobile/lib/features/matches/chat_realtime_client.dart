@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
 class ChatRealtimeClient {
@@ -33,11 +35,11 @@ class ChatRealtimeClient {
       socket.emit('match:join', {'matchId': matchId});
     });
     socket.onConnectError((_) {
-      _refreshAndReconnect(socket, refreshAccessToken);
+      unawaited(_refreshAndReconnect(socket, refreshAccessToken));
     });
     socket.on('disconnect', (reason) {
       if (reason == 'io server disconnect') {
-        _refreshAndReconnect(socket, refreshAccessToken);
+        unawaited(_refreshAndReconnect(socket, refreshAccessToken));
       }
     });
     socket.on('chat:message', (data) {
