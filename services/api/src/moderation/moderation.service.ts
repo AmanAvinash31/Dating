@@ -51,8 +51,9 @@ export class ModerationService {
       const found = await client.query(
         `SELECT id, user_id FROM profile_photos
          WHERE id = $1 AND moderation_status = 'pending' AND uploaded_at IS NOT NULL
+           AND user_id <> $2
          FOR UPDATE`,
-        [dto.photoId],
+        [dto.photoId, staffUserId],
       );
       const photo = found.rows[0];
       if (!photo) throw new NotFoundException('Pending uploaded photo not found');
