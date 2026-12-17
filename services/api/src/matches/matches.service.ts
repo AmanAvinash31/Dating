@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundEx
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { BlockUserDto, MessageQueryDto, ReportMessageDto, ReportUserDto, SendMessageDto } from './matches.dto';
+import { TrustRiskService } from '../trust/trust-risk.service';
 
 @Injectable()
 export class MatchesService {
