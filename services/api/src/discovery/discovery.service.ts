@@ -39,6 +39,7 @@ export class DiscoveryService {
          AND me.status = 'active' AND me.email_verified_at IS NOT NULL
          AND me.age_assurance_status IN ('verified', 'not_started')
          AND COALESCE(mine_pref.show_me, true) = true
+         AND COALESCE(candidate_pref.show_me, true) = true
          AND date_part('year', age(current_date, u.date_of_birth)) BETWEEN COALESCE(mine_pref.min_age, 18) AND COALESCE(mine_pref.max_age, 99)
          AND date_part('year', age(current_date, me.date_of_birth)) BETWEEN COALESCE(candidate_pref.min_age, 18) AND COALESCE(candidate_pref.max_age, 99)
          AND (cardinality(COALESCE(mine_pref.interested_in, '{}'::text[])) = 0 OR lower(replace(coalesce(p.gender_identity, ''), ' ', '_')) = ANY(COALESCE(mine_pref.interested_in, '{}'::text[])))
@@ -81,6 +82,14 @@ export class DiscoveryService {
          WHERE u.id = $1 AND u.status = 'active' AND u.email_verified_at IS NOT NULL
            AND EXISTS (SELECT 1 FROM app_users actor WHERE actor.id = $2 AND actor.status = 'active' AND actor.email_verified_at IS NOT NULL)
            AND u.date_of_birth IS NOT NULL
+           AND date_part('year', age(current_date, u.date_of_birth)) BETWEEN
+             COALESCE((SELECT min_age FROM user_preferences WHERE user_id = $2), 18) AND
+             COALESCE((SELECT max_age FROM user_preferences WHERE user_id = $2), 99)
+           AND date_part('year', age(current_date, (SELECT date_of_birth FROM app_users WHERE id = $2))) BETWEEN
+             COALESCE((SELECT min_age FROM user_preferences WHERE user_id = u.id), 18) AND
+             COALESCE((SELECT max_age FROM user_preferences WHERE user_id = u.id), 99)
+           AND COALESCE((SELECT show_me FROM user_preferences WHERE user_id = u.id), true) = true
+           AND COALESCE((SELECT show_me FROM user_preferences WHERE user_id = $2), true) = true
            AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE
              (b.blocker_user_id = $2 AND b.blocked_user_id = u.id) OR
              (b.blocker_user_id = u.id AND b.blocked_user_id = $2))
