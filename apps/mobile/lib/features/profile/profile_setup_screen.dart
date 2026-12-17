@@ -105,7 +105,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               TextField(controller: _gender, maxLength: 40, decoration: const InputDecoration(labelText: 'Gender identity (optional)', border: OutlineInputBorder())),
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
-                value: _visibility,
+                initialValue: _visibility,
                 decoration: const InputDecoration(labelText: 'Profile visibility', border: OutlineInputBorder()),
                 items: const [
                   DropdownMenuItem(value: 'discoverable', child: Text('Visible in discovery')),
