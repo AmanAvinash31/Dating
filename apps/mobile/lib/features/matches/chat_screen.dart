@@ -302,7 +302,7 @@ class _ChatScreenState extends State<ChatScreen> {
               if (action == 'report') {
                 unawaited(_reportUser());
               } else {
-                _safetyAction(action);
+                unawaited(_safetyAction(action));
               }
             },
             itemBuilder: (_) => const [
