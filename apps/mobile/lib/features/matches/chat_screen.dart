@@ -94,11 +94,13 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.animateTo(
-        _scroll.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-      );
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
     });
   }
 
@@ -108,10 +110,14 @@ class _ChatScreenState extends State<ChatScreen> {
       context: context,
       builder: (context) => SimpleDialog(
         title: const Text('Report this message'),
-        children: reasons.map((reason) => SimpleDialogOption(
-          onPressed: () => Navigator.of(context).pop(reason),
-          child: Text(reason.replaceAll('_', ' ')),
-        )).toList(),
+        children: reasons
+            .map(
+              (reason) => SimpleDialogOption(
+                onPressed: () => Navigator.of(context).pop(reason),
+                child: Text(reason.replaceAll('_', ' ')),
+              ),
+            )
+            .toList(),
       ),
     );
     if (reason == null) return;
@@ -131,10 +137,14 @@ class _ChatScreenState extends State<ChatScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(action == 'block' ? 'Block this member?' : 'End this match?'),
-        content: Text(action == 'block'
-            ? 'They will no longer be able to contact you or appear in discovery.'
-            : 'This connection and its chat will become unavailable.'),
+        title: Text(
+          action == 'block' ? 'Block this member?' : 'End this match?',
+        ),
+        content: Text(
+          action == 'block'
+              ? 'They will no longer be able to contact you or appear in discovery.'
+              : 'This connection and its chat will become unavailable.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(action == 'block' ? 'Block member' : 'End match')),
