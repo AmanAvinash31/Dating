@@ -7,6 +7,7 @@ import { PreferencesService } from './preferences.service';
 import { PreferencesDto } from './preferences.dto';
 import { MediaService } from './media.service';
 import { PhotoUploadDto } from './media.dto';
+import { FinalizePhotoUploadDto } from './photo-finalize.dto';
 
 type AuthRequest = Request & { user: { sub: string } };
 
@@ -28,6 +29,11 @@ export class ProfilesController {
   @Post('me/photos/upload-url')
   createPhotoUpload(@Req() request: AuthRequest, @Body() dto: PhotoUploadDto) {
     return this.media.createPhotoUpload(request.user.sub, dto);
+  }
+
+  @Post('me/photos/finalize')
+  finalizePhotoUpload(@Req() request: AuthRequest, @Body() dto: FinalizePhotoUploadDto) {
+    return this.media.finalizePhotoUpload(request.user.sub, dto.photoId);
   }
 
   @Get('me')
