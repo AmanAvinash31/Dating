@@ -72,3 +72,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .feedback.success{background:#edf5ee;color:#315b3d;border:1px solid #d5e7d7}
 @media(max-width:1050px){.review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.login-panel{grid-template-columns:1fr}}
 @media(max-width:600px){.review-grid{grid-template-columns:1fr}.photo-frame{height:320px}.section-heading{align-items:start;flex-direction:column}.queue-actions{width:100%}.login-panel{padding:20px}}
+
+.safety-report-list{display:grid;gap:14px;margin-top:14px}
+.safety-report-list .review-card{padding:18px}
+.safety-report-list .muted-copy{line-height:1.5}
+.safety-report-list .review-meta{padding:4px 0 12px}
+.safety-report-list .decision-actions{flex-wrap:wrap}
+.safety-report-list .decision-actions button{min-width:110px}
