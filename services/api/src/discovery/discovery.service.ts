@@ -168,7 +168,11 @@ export class DiscoveryService {
         }
       }
       await client.query('COMMIT');
-      await this.trustRisk.recordActivity(userId, 'swipe');
+      try {
+        await this.trustRisk.recordActivity(userId, 'swipe');
+      } catch {
+        // Risk telemetry must not roll back or hide a committed swipe.
+      }
       return { action: dto.action, matched: Boolean(match), matchId: match?.id ?? null };
     } catch (error) {
       await client.query('ROLLBACK');
