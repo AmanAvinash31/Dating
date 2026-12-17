@@ -21,7 +21,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.41.0'
-      - name: Generate Android and iOS platform projects\n        working-directory: apps/mobile\n        run: bash tool/bootstrap_platforms.sh\n      - name: Resolve dependencies
+      - name: Generate Android and iOS platform projects
+        working-directory: apps/mobile
+        run: bash tool/bootstrap_platforms.sh
+      - name: Resolve dependencies
         working-directory: apps/mobile
         run: flutter pub get
       - name: Analyze
@@ -30,3 +33,6 @@ jobs:
       - name: Test
         working-directory: apps/mobile
         run: flutter test --no-pub
+      - name: Build Android debug APK
+        working-directory: apps/mobile
+        run: flutter build apk --debug
