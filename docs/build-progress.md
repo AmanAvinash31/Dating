@@ -13,7 +13,7 @@ This tracker separates implementation from verification. A feature is not produc
 
 ## Overall progress
 
-**Estimated overall completion: 38%**
+**Estimated overall completion: 39%**
 
 This is a planning estimate across the complete mobile application, backend, admin console, safety systems, payments, cloud operations, QA and launch. It is not a claim of production readiness.
 
@@ -27,7 +27,7 @@ This is a planning estimate across the complete mobile application, backend, adm
 | Safety and moderation | 66% | Member report/block/message-report APIs and mobile actions, staff-role authorization, pending-photo review queue, short-lived private previews, audited photo decisions, staff queue for user reports, audited triage/investigation/action/dismiss decisions, self-review conflict checks, sanitized image pipeline and fail-closed age assurance enforcement. Need provider-backed verification, case escalation, appeals, scam operations and policies. |
 | Mobile application | 55% | Flutter welcome, registration/resend verification, sign-in/password-reset request, coordinated in-memory token refresh, secure logout, profile editor with age-gate notice, preferences, six-photo gallery with moderation status, primary selection/deletion, sanitized photo upload, discovery/swipes, matches inbox and Socket.IO-enabled chat with cursor-based history, message/member reporting, block and unmatch controls. Earlier widget tests passed, but the latest gallery screen initially failed analysis on trailing-comma lint rules; a formatting fix is committed and the fresh Flutter analysis/test/APK workflow is running. iOS compilation, deep-link handling, push notifications and full QA remain. |
 | Admin dashboard | 48% | Staff sign-in, in-memory access token handling, photo moderation, member safety-report queue and behavioral risk-case queue with audited human decisions; public email-verification and password-reset pages. Admin CI passed for the report queue; trust-risk queue CI is pending. Member/support tools, appeals, analytics, MFA/SSO and broader audit views remain. |
-| AI compatibility and fraud detection | 12% | Initial deterministic bot-risk signals for swipe velocity and repetitive/high-volume messaging, keyed message fingerprints, risk-case persistence and staff human-review queue/audit. No automated bans. Need device integrity/farm signals, scam pattern models, training/evaluation data, appeals, monitoring and retention worker. This is not a complete fraud solution. |
+| AI compatibility and fraud detection | 18% | Deterministic bot-risk signals for swipe velocity and repetitive/high-volume messaging, keyed message fingerprints, suspicious-link and payment-solicitation pattern flags, risk-case persistence and staff human-review queue/audit. An ordinary external link alone is not flagged. No automated bans. Need device integrity/farm signals, coordinated fake-account detection, model calibration, appeals and evaluation. This is not a complete fraud solution. |
 | Payments and subscriptions | 0% | Not implemented. |
 | Cloud deployment and launch readiness | 5% | Local compose and CI foundation. Cloud infrastructure, observability, backups, security review and release validation remain. |
 
@@ -50,7 +50,7 @@ Do not count a workstream as production-ready without evidence for all applicabl
 - Human photo moderation, audit events and short-lived signed URLs for approved photos only.
 - Next.js staff console with sign-in, pending-photo queue, temporary private previews and approve/reject actions.
 - Member safety-report API, mobile report actions from discovery and chat, and staff-only report queue with audited resolution decisions.
-- Initial bot/scam-risk monitoring: swipe/message activity windows, HMAC message fingerprints (no raw message text in trust telemetry), risk cases, staff review actions and audit history; no automatic suspension or permanent bans.
+- Initial bot/scam-risk monitoring: swipe/message activity windows, HMAC message fingerprints (no raw message text in trust telemetry), suspicious-link/payment-solicitation pattern flags, risk cases, staff review actions and audit history; no automatic suspension or permanent bans.
 - Discovery eligibility, mutual preferences, swipe and match persistence; discovery fails closed until age assurance is verified.
 - Match listing and Flutter chat using REST persistence plus authenticated Socket.IO live delivery.
 - Composite timestamp/UUID message pagination and Flutter older-history loading.
@@ -59,6 +59,8 @@ Do not count a workstream as production-ready without evidence for all applicabl
 - Initial behavioral trust pipeline records swipe/message activity, opens risk cases for velocity/repetition patterns and exposes human-review decisions to staff; no automated bans are applied.
 
 ## Latest verification snapshot
+
+- Added deterministic message-risk detection for external links combined with money requests and shortened links. A plain external link by itself is not enough to open a case. New unit tests cover both cases; the API CI triggered by these commits is pending.
 
 - API CI passed for HMAC-based behavioral risk signals, human-review risk cases, age-assurance gating, stable message pagination, member reporting and the scheduled S3 media cleanup worker. This includes NestJS build and Jest tests.
 - Admin CI passed for photo moderation, public email-verification/password-reset pages, member safety reports and the human-reviewed trust-risk case queue.
@@ -71,7 +73,7 @@ Do not count a workstream as production-ready without evidence for all applicabl
 2. Verify the consolidated behavioral risk queue and test two-user realtime chat/report journeys.
 3. Add a scheduled worker for media cleanup jobs and apply migrations in a staging database.
 4. Integrate an approved age-assurance provider before enabling discovery.
-5. Expand scam detection to suspicious links/payment solicitation, device integrity and coordinated fake-account patterns, with calibrated human review and appeals.
+5. Expand scam detection to device integrity and coordinated fake-account patterns, with calibrated human review and appeals.
 6. Add secure email-verification deep-link handoff, expired-photo URL refresh, multi-image discovery gallery and push notifications.
 7. Expand admin tools to appeals, support, account actions and operational analytics.
 8. Implement subscription entitlements, compliant payments and production cloud infrastructure; complete security, privacy, load and recovery testing.
