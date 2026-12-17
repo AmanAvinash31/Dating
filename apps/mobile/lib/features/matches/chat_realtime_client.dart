@@ -1,9 +1,9 @@
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
-
 class ChatRealtimeClient {
   io.Socket? _socket;
   bool _refreshingAuth = false;
+  bool _disposed = false;
 
   void connect({
     required String matchId,
@@ -11,6 +11,7 @@ class ChatRealtimeClient {
     required Future<String?> Function() refreshAccessToken,
     required void Function(Map<String, dynamic> message) onMessage,
   }) {
+    _disposed = false;
     final api = Uri.parse(
       const String.fromEnvironment(
         'API_BASE_URL',
@@ -31,26 +32,41 @@ class ChatRealtimeClient {
       _refreshingAuth = false;
       socket.emit('match:join', {'matchId': matchId});
     });
-    socket.onConnectError((_) async {
-      if (_refreshingAuth) return;
-      _refreshingAuth = true;
-      final refreshed = await refreshAccessToken();
-      if (refreshed == null || _socket != socket) {
-        _refreshingAuth = false;
-        return;
+    socket.onConnectError((_) {
+      _refreshAndReconnect(socket, refreshAccessToken);
+    });
+    socket.on('disconnect', (reason) {
+      if (reason == 'io server disconnect') {
+        _refreshAndReconnect(socket, refreshAccessToken);
       }
-      socket.auth = {'token': refreshed};
-      socket.connect();
     });
     socket.on('chat:message', (data) {
-      if (data is Map) {
+      if (data is Map && !_disposed) {
         onMessage(Map<String, dynamic>.from(data));
       }
     });
     socket.connect();
   }
 
+  Future<void> _refreshAndReconnect(
+    io.Socket socket,
+    Future<String?> Function() refreshAccessToken,
+  ) async {
+    if (_refreshingAuth || _disposed || _socket != socket) return;
+    _refreshingAuth = true;
+    try {
+      final refreshed = await refreshAccessToken();
+      if (refreshed != null && !_disposed && _socket == socket) {
+        socket.auth = {'token': refreshed};
+        socket.connect();
+      }
+    } finally {
+      _refreshingAuth = false;
+    }
+  }
+
   void dispose() {
+    _disposed = true;
     _socket?.disconnect();
     _socket?.dispose();
     _socket = null;
