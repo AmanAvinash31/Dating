@@ -6,7 +6,7 @@ This tracker separates implementation from verification. A feature is not produc
 
 ## Overall progress
 
-**Estimated overall completion: 25%**
+**Estimated overall completion: 26%**
 
 This is a planning estimate across the complete mobile application, backend, admin console, safety systems, payments, cloud operations, QA and launch. It is not a claim of production readiness.
 
@@ -14,12 +14,12 @@ This is a planning estimate across the complete mobile application, backend, adm
 |---|---:|---|
 | Architecture and foundation | 85% | Monorepo, initial architecture, local Postgres/PostGIS + Redis compose, CI. Need lockfiles, environment hardening and deployment architecture. |
 | Authentication and account security | 75% | Registration, email verification, password reset, Argon2id, refresh rotation, JWT. Need integration tests, abuse controls and operational email setup. |
-| Profiles and preferences | 65% | Profile CRUD, preferences, presigned S3 upload. Need upload finalization, safe image delivery, moderation and mobile UI. |
+| Profiles and preferences | 70% | Profile CRUD, preferences, presigned S3 upload and server-verified upload finalization. Need safe member-facing image delivery and mobile UI. |
 | Discovery and matching | 70% | Eligibility filters, reciprocal preferences, swipe and mutual-match persistence. Need tests, product tuning, geospatial opt-in and complete UX. |
 | Match management and chat | 55% | Match list, persistent text messages, Socket.IO room authorization, block/unmatch/report. Need receipts, notifications, retention controls, scaling and client UI. |
-| Safety and moderation | 30% | Block/report foundations and pending photo moderation state. Need review console, escalation, appeals, scam operations and policies. |
+| Safety and moderation | 38% | Block/report APIs, staff-role authorization, pending-photo review queue, short-lived private previews and moderation audit events. Need full case management, escalation, appeals, scam operations and policies. |
 | Mobile application | 10% | Flutter project shell only. Core onboarding, discovery, chat and account screens remain. |
-| Admin dashboard | 10% | Next.js shell only. Moderation, support, analytics and role-based access remain. |
+| Admin dashboard | 12% | Next.js shell plus staff-protected photo moderation APIs. Admin UI, support, analytics and staff MFA/SSO remain. |
 | AI compatibility and fraud detection | 5% | Architecture direction only. Feature engineering, model evaluation, human review and monitoring remain. |
 | Payments and subscriptions | 0% | Not implemented. |
 | Cloud deployment and launch readiness | 5% | Local compose and CI foundation. Cloud infrastructure, observability, backups, security review and release validation remain. |
@@ -37,12 +37,13 @@ Do not count a workstream as production-ready without evidence for all applicabl
 
 - Identity, authentication, email verification and password recovery.
 - Profile and preference APIs.
-- Private S3 presigned profile-photo upload initiation.
+- Private S3 presigned profile-photo upload initiation and server-verified finalization.
+- Staff-only photo moderation queue with short-lived private previews, approve/reject decisions and audit events.
 - Discovery and mutual swipe matching.
 - Match listing, text message persistence and Socket.IO room authorization.
 - Blocking, unmatching and message-report submission.
 
-## Next milestones
+## Latest verification snapshot\n\n- GitHub Actions run for the photo-upload finalization commit completed successfully, including `npm install` and `npm run build`.\n- The subsequent staff photo-moderation commits are awaiting their own CI build; do not treat them as verified until that run completes successfully.\n- No live AWS bucket, database migration execution, end-to-end user journey, or production deployment has been validated.\n\n## Next milestones
 
 1. Complete and validate profile photo uploads; then build a moderation review workflow and safe delivery.
 2. Add automated API unit/integration tests and database migration execution validation.
