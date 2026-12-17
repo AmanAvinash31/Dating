@@ -33,7 +33,7 @@ function ResetContent() {
       const response = await fetch(`${API}/v1/auth/reset-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, email, newPassword: password }),
+        body: JSON.stringify({ token, password }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
