@@ -6,7 +6,7 @@ This tracker separates implementation from verification. A feature is not produc
 
 ## Overall progress
 
-**Estimated overall completion: 28%**
+**Estimated overall completion: 29%**
 
 This is a planning estimate across the complete mobile application, backend, admin console, safety systems, payments, cloud operations, QA and launch. It is not a claim of production readiness.
 
@@ -46,17 +46,16 @@ Do not count a workstream as production-ready without evidence for all applicabl
 
 ## Latest verification snapshot
 
-- API CI passed for the staff photo-moderation module and the self-review prevention change (`npm install` and `npm run build`).
-- Admin CI passed for the Next.js staff console (`npm install` and `npm run build`). An earlier attempt failed because the workflow expected a lockfile; the workflow was corrected and the rerun passed.
-- Flutter registration code, widget test and Mobile CI workflow are committed. Flutter CI is running; do not mark mobile as CI-verified until it completes.
+- API CI passed for staff photo moderation and self-review prevention (`npm install` and `npm run build`).
+- Admin CI passed for the Next.js staff console (`npm install` and `npm run build`).
+- Flutter onboarding/profile/preferences code and widget tests are committed. Early Flutter CI attempts exposed SDK lint/deprecation issues; the workflow is pinned to Flutter 3.41.0 and those issues are being corrected. The latest build must pass before mobile is marked CI-verified.
 - No live AWS bucket, database migration execution, end-to-end user journey, or production deployment has been validated.
 
 ## Next milestones
 
-1. Complete Flutter CI and add email verification and sign-in/session flows.
-2. Build the member profile editor and preferences screens.
+1. Complete Flutter CI and add photo upload, verification-link handling and robust session refresh.
+2. Build Flutter discovery cards, likes, matches and chat against existing API contracts.
 3. Add safe member-facing approved-photo delivery.
-4. Build Flutter discovery, matching and chat experiences against the existing API contracts.
-5. Expand admin tools to member reports, support, appeals and operational analytics.
-6. Implement fraud/scam signals with human review and appeal paths.
-7. Implement notifications, subscription entitlements, compliant payments and production cloud infrastructure.
+4. Expand admin tools to member reports, support, appeals and operational analytics.
+5. Implement fraud/scam signals with human review and appeal paths.
+6. Implement notifications, subscription entitlements, compliant payments and production cloud infrastructure.
