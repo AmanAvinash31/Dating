@@ -170,7 +170,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             icon: const Icon(Icons.calendar_month_outlined),
                             label: Text(_dateOfBirth == null
                                 ? 'Select date of birth'
-                                : 'Date of birth · ${_dateString(_dateOfBirth!)}'),
+                                : 'Date of birth · ${_dateString(_dateOfBirth!)}',),
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size.fromHeight(52),
                               alignment: Alignment.centerLeft,
