@@ -7,7 +7,7 @@ export class ResetPasswordDto {
 
   @IsString()
   @Length(12, 128)
-  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+$/, {
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/, {
     message: 'Password must include upper/lowercase letters, a number, and a symbol',
   })
   password!: string;
