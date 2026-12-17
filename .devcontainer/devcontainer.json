@@ -1,0 +1,25 @@
+{
+  "name": "Dating Platform Development",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+  },
+  "forwardPorts": [3000, 3001, 5432, 6379],
+  "portsAttributes": {
+    "3000": { "label": "Dating API", "onAutoForward": "notify" },
+    "3001": { "label": "Dating Operations Console", "onAutoForward": "openBrowser" },
+    "5432": { "label": "Local PostgreSQL" },
+    "6379": { "label": "Local Redis" }
+  },
+  "postCreateCommand": "bash scripts/codespaces-setup.sh",
+  "postStartCommand": "docker compose up -d",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "ms-azuretools.vscode-docker"
+      ]
+    }
+  }
+}
