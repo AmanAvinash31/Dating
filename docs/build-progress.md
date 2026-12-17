@@ -53,9 +53,9 @@ Do not count a workstream as production-ready without evidence for all applicabl
 
 ## Latest verification snapshot
 
-- API build and Jest tests passed for age-assurance gating, stable message pagination, member reports and the initial HMAC trust-risk scoring service. The consolidated staff trust-risk queue and current media-management changes are in the latest API CI queue.
-- Admin CI passed for the staff photo and member-report queues plus public email-verification/password-reset pages. The new behavioral risk-case review panel is awaiting its latest CI run.
-- Flutter analysis and widget tests passed for the core member flow. Android debug APK assembly is running with Java 17 pinned; a debug artifact will be uploaded when the build passes. The latest photo-gallery management UI is in the current mobile CI queue.
+- API CI passed for HMAC-based behavioral risk signals, human-review risk cases, age-assurance gating, stable message pagination, member reporting and the scheduled S3 media cleanup worker. This includes NestJS build and Jest tests.
+- Admin CI passed for photo moderation, public email-verification/password-reset pages, member safety reports and the human-reviewed trust-risk case queue.
+- Latest Flutter CI passed dependency resolution, analysis and widget tests for the photo gallery/management flow. Android debug APK compilation is in progress; the workflow uploads a seven-day artifact after a successful build.
 - Migrations 0010 and 0011 add media cleanup and behavioral trust-risk tables; they have not been applied to a live database. No live AWS bucket, two-user end-to-end journey, iOS compilation, app-store release or production deployment has been validated.
 
 ## Next milestones
