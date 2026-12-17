@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
@@ -37,7 +39,12 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     _realtime = ChatRealtimeClient();
-    _loadMessages();
+    unawaited(_initializeChat());
+  }
+
+  Future<void> _initializeChat() async {
+    await _loadMessages();
+    if (!mounted) return;
     final token = ApiClient.instance.accessToken ?? widget.accessToken;
     _realtime.connect(
       matchId: widget.matchId,
