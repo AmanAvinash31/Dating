@@ -40,7 +40,7 @@ Do not ship a development HTTP endpoint in a release build. Use HTTPS for stagin
 
 The app collects a date of birth and the API rejects self-declared under-18 accounts, but this is not independent age verification. Discovery and swipe APIs fail closed unless the account's age-assurance status is `verified`. No third-party age-assurance provider or manual review workflow is connected yet, so newly registered accounts cannot enter discovery until that capability is integrated and configured. Do not manually mark ordinary accounts as verified.
 
-The shared Dio client retains the HttpOnly refresh cookie in an in-memory cookie jar and coordinates a single refresh request when an API call receives an expired-access-token response. Access tokens remain in memory and are not written to persistent storage. A new sign-in is required after the app process is terminated. Secure email-verification deep links, a full age-assurance provider integration, profile-photo deletion/management and multiple-photo gallery navigation remain future work.
+The shared Dio client retains the HttpOnly refresh cookie in an in-memory cookie jar and coordinates a single refresh request when an API call receives an expired-access-token response. Access tokens remain in memory and are not written to persistent storage. A new sign-in is required after the app process is terminated. Secure email-verification deep links, a full age-assurance provider integration, profile-photo listing, primary-photo selection and deletion are implemented; multi-image gallery navigation in discovery remains future work.
 
 ## Run checks
 
