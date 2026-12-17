@@ -91,15 +91,17 @@ class _MatchesScreenState extends State<MatchesScreen> {
                             subtitle: Text(lastMessage?.isNotEmpty == true ? lastMessage! : 'You matched. Say hello.', maxLines: 1, overflow: TextOverflow.ellipsis),
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () async {
-                              await Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => ChatScreen(
-                                  accessToken: widget.accessToken,
-                                  matchId: match['id'].toString(),
-                                  otherUserId: match['otherUserId'].toString(),
-                                  displayName: name,
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => ChatScreen(
+                                    accessToken: widget.accessToken,
+                                    matchId: match['id'].toString(),
+                                    otherUserId: match['otherUserId'].toString(),
+                                    displayName: name,
+                                  ),
                                 ),
-                              ));
-                              if (mounted) _load();
+                              );
+                              if (mounted) await _load();
                             },
                           );
                         },
