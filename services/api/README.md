@@ -153,7 +153,7 @@ This is an initial deterministic heuristic layer, not a production-grade AI frau
 
 ## Behavioral bot/scam risk monitoring
 
-The initial trust-risk pipeline records swipe and message activity counts and HMAC fingerprints of normalized message content. It stores no raw message body or raw IP address in the trust activity table. Signals currently cover unusually rapid swipe volume, unusually high message volume and repetitive message patterns.
+The initial trust-risk pipeline records swipe and message activity counts and HMAC fingerprints of normalized message content. It stores no raw message body or raw IP address in the trust activity table. Activity events are purged after 30 days by a scheduled retention job; case decisions and audit records remain for moderation accountability. Signals currently cover unusually rapid swipe volume, unusually high message volume and repetitive message patterns.
 
 Signals create or update a staff-review case and set `app_users.trust_review_status` to `review_required`. They do **not** automatically suspend, shadow-ban or permanently ban an account. A moderator can move a case to investigating, clear it or record an action; each decision is audited in `trust_risk_audit`. These are initial heuristics, not a validated machine-learning fraud detector. Threshold calibration, device-integrity signals, suspicious-link/payment scam classifiers, appeals and abuse red-teaming remain launch work.
 
