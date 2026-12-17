@@ -286,7 +286,12 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         children: [
           const Icon(Icons.explore_outlined, size: 54, color: Color(0xFF176B55)),
           const SizedBox(height: 16),
-          Text('You’re all caught up.', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            'You’re all caught up.',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
           const SizedBox(height: 8),
           const Text('There are no more profiles to show right now.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
           const SizedBox(height: 18),
