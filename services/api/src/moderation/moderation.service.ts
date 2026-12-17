@@ -4,7 +4,7 @@ import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
-import { ReviewPhotoDto, ReviewUserReportDto, ReviewTrustRiskCaseDto } from './moderation.dto';
+import { ReviewPhotoDto, ReviewUserReportDto, ReviewRiskCaseDto, ReviewTrustRiskCaseDto } from './moderation.dto';
 
 @Injectable()
 export class ModerationService {
@@ -15,6 +15,65 @@ export class ModerationService {
     this.bucket = config.get<string>('S3_MEDIA_BUCKET');
     const region = config.get<string>('AWS_REGION');
     if (this.bucket && region) this.s3 = new S3Client({ region });
+  }
+
+  async openRiskCases() {
+    const result = await this.db.query(
+      `SELECT c.id AS "caseId", c.user_id AS "userId",
+              p.display_name AS "displayName", c.risk_score AS "riskScore",
+              c.signal_summary AS "signalSummary", c.status,
+              c.first_seen_at AS "firstSeenAt", c.last_seen_at AS "lastSeenAt",
+              u.trust_review_status AS "trustReviewStatus"
+       FROM trust_risk_cases c
+       JOIN app_users u ON u.id = c.user_id
+       LEFT JOIN user_profiles p ON p.user_id = c.user_id
+       WHERE c.status IN ('open', 'investigating')
+       ORDER BY c.risk_score DESC, c.last_seen_at DESC
+       LIMIT 100`,
+    );
+    return { items: result.rows };
+  }
+
+  async reviewRiskCase(staffUserId: string, dto: ReviewRiskCaseDto) {
+    if (!dto.note.trim()) throw new BadRequestException('A review note is required');
+    const client = await this.db.connect();
+    try {
+      await client.query('BEGIN');
+      const found = await client.query(
+        `SELECT id, user_id FROM trust_risk_cases
+         WHERE id = $1 AND status IN ('open', 'investigating')
+         FOR UPDATE`,
+        [dto.caseId],
+      );
+      const riskCase = found.rows[0];
+      if (!riskCase) throw new NotFoundException('Open risk case not found');
+      await client.query(
+        `UPDATE trust_risk_cases
+         SET status = $2, assigned_to = $3, resolution_note = $4,
+             resolved_at = CASE WHEN $2 = 'investigating' THEN NULL ELSE now() END
+         WHERE id = $1`,
+        [dto.caseId, dto.decision, staffUserId, dto.note.trim()],
+      );
+      const reviewStatus = dto.decision === 'investigating'
+        ? 'under_review'
+        : dto.decision === 'cleared' ? 'cleared' : 'actioned';
+      await client.query(
+        'UPDATE app_users SET trust_review_status = $2 WHERE id = $1',
+        [riskCase.user_id, reviewStatus],
+      );
+      await client.query(
+        `INSERT INTO trust_risk_audit (case_id, staff_user_id, action, note)
+         VALUES ($1, $2, $3, $4)`,
+        [dto.caseId, staffUserId, dto.decision, dto.note.trim()],
+      );
+      await client.query('COMMIT');
+      return { caseId: dto.caseId, decision: dto.decision, automatedEnforcement: false };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async pendingPhotos() {
