@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'node:crypto';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 
@@ -9,6 +10,29 @@ type ActivityType = 'swipe' | 'message';
 @Injectable()
 export class TrustRiskService {
   constructor(@Inject(PG_POOL) private readonly db: Pool, private readonly config: ConfigService) {}
+
+  @Cron(CronExpression.EVERY_DAY_AT_3AM)
+  async purgeExpiredActivityEvents() {
+    let deleted = 0;
+    while (true) {
+      const result = await this.db.query(
+        `WITH expired AS (
+           SELECT id FROM trust_activity_events
+           WHERE created_at < now() - interval '30 days'
+           ORDER BY created_at ASC
+           LIMIT 5000
+           FOR UPDATE SKIP LOCKED
+         )
+         DELETE FROM trust_activity_events event
+         USING expired
+         WHERE event.id = expired.id
+         RETURNING event.id`,
+      );
+      deleted += result.rowCount ?? 0;
+      if ((result.rowCount ?? 0) < 5000) break;
+    }
+    return deleted;
+  }
 
   async recordActivity(userId: string, type: ActivityType, normalizedContent?: string) {
     const hmacKey = this.config.get<string>('TRUST_SIGNAL_HMAC_SECRET') ?? this.config.getOrThrow<string>('JWT_ACCESS_SECRET');
