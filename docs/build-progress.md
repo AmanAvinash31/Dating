@@ -62,7 +62,7 @@ Do not count a workstream as production-ready without evidence for all applicabl
 
 - API CI passed for HMAC-based behavioral risk signals, human-review risk cases, age-assurance gating, stable message pagination, member reporting and the scheduled S3 media cleanup worker. This includes NestJS build and Jest tests.
 - Admin CI passed for photo moderation, public email-verification/password-reset pages, member safety reports and the human-reviewed trust-risk case queue.
-- Latest Flutter CI passed dependency resolution, analysis and widget tests for the photo gallery/management flow. Android debug APK compilation is in progress; the workflow uploads a seven-day artifact after a successful build.
+- Latest Flutter CI passed dependency resolution, analysis and widget tests for the photo gallery/management flow, but the Android debug APK build failed because the runner did not have NDK 28.2.13676358 installed. A workflow fix now explicitly accepts Android SDK licences and installs that NDK before building; the retry is running. The workflow uploads a seven-day artifact after a successful build.
 - Migrations 0010 and 0011 add media cleanup and behavioral trust-risk tables; they have not been applied to a live database. No live AWS bucket, two-user end-to-end journey, iOS compilation, app-store release or production deployment has been validated.
 
 ## Next milestones
