@@ -3,10 +3,11 @@ import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { DiscoveryQueryDto, SwipeDto } from './discovery.dto';
 import { MediaService } from '../profiles/media.service';
+import { TrustRiskService } from '../trust/trust-risk.service';
 
 @Injectable()
 export class DiscoveryService {
-  constructor(@Inject(PG_POOL) private readonly db: Pool, private readonly media: MediaService) {}
+  constructor(@Inject(PG_POOL) private readonly db: Pool, private readonly media: MediaService, private readonly trustRisk: TrustRiskService) {}
 
   async getCandidates(userId: string, query: DiscoveryQueryDto) {
     const account = await this.db.query(
@@ -167,6 +168,7 @@ export class DiscoveryService {
         }
       }
       await client.query('COMMIT');
+      await this.trustRisk.recordActivity(userId, 'swipe');
       return { action: dto.action, matched: Boolean(match), matchId: match?.id ?? null };
     } catch (error) {
       await client.query('ROLLBACK');
