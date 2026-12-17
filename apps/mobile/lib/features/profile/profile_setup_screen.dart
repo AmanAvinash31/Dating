@@ -19,6 +19,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final _bio = TextEditingController();
   final _gender = TextEditingController();
   String _visibility = 'discoverable';
+  String _ageAssuranceStatus = 'not_started';
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -48,6 +49,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       _bio.text = data['bio']?.toString() ?? '';
       _gender.text = data['gender_identity']?.toString() ?? '';
       _visibility = data['visibility']?.toString() ?? 'discoverable';
+      _ageAssuranceStatus = data['ageAssuranceStatus']?.toString() ?? 'not_started';
     } on DioException catch (error) {
       if (error.response?.statusCode != 404) {
         _error = 'Unable to load your profile. Please try again.';
@@ -99,6 +101,37 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               const SizedBox(height: 8),
               const Text('Your profile can be updated at any time. Keep personal contact details private.'),
               const SizedBox(height: 24),
+              if (_ageAssuranceStatus != 'verified')
+                Card(
+                  color: const Color(0xFFFFF5E8),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.verified_user_outlined, color: Color(0xFF9A5A16)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Age assurance required',
+                                style: TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                'You can finish your profile and preferences now. Discovery and matching stay locked until an approved age-assurance process verifies your age. Provider integration is not available yet.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (_ageAssuranceStatus != 'verified') const SizedBox(height: 12),
               TextField(controller: _name, maxLength: 60, decoration: const InputDecoration(labelText: 'Display name', border: OutlineInputBorder())),
               const SizedBox(height: 14),
               TextField(controller: _bio, maxLength: 1000, maxLines: 4, decoration: const InputDecoration(labelText: 'About me', alignLabelWithHint: true, border: OutlineInputBorder())),
