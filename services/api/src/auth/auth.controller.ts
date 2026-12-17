@@ -1,6 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
+import { Throttle } from '@nestjs/throttler';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
@@ -11,18 +12,21 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  @Throttle(5, 60)
   @Post('register')
   @HttpCode(HttpStatus.ACCEPTED)
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
   }
 
+  @Throttle(10, 60)
   @Post('verify-email')
   @HttpCode(HttpStatus.NO_CONTENT)
   verifyEmail(@Body() dto: VerifyEmailDto) {
     return this.auth.verifyEmail(dto);
   }
 
+  @Throttle(3, 60)
   @Post('resend-verification')
   @HttpCode(HttpStatus.ACCEPTED)
   async resendVerification(@Body() dto: RequestPasswordResetDto) {
@@ -30,6 +34,7 @@ export class AuthController {
     return { message: 'If the account requires verification, an email will be sent when delivery is available.' };
   }
 
+  @Throttle(3, 60)
   @Post('request-password-reset')
   @HttpCode(HttpStatus.ACCEPTED)
   async requestPasswordReset(@Body() dto: RequestPasswordResetDto) {
@@ -37,12 +42,14 @@ export class AuthController {
     return { message: 'If an eligible account exists, password reset instructions will be sent.' };
   }
 
+  @Throttle(5, 60)
   @Post('reset-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.auth.resetPassword(dto);
   }
 
+  @Throttle(5, 60)
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) response: Response) {
