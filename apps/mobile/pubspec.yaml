@@ -16,6 +16,7 @@ dependencies:
   cookie_jar: ^4.0.8
   dio_cookie_manager: ^3.2.0
   flutter_secure_storage: ^9.2.2
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
