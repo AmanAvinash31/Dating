@@ -165,10 +165,19 @@ export class MediaService {
       await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: cleanKey }));
       return { photoId, uploaded: true, moderationStatus: 'pending' };
     }
-    await this.s3.send(new DeleteObjectCommand({
-      Bucket: this.bucket,
-      Key: photo.object_key,
-    })).catch(() => undefined);
+    try {
+      await this.s3.send(new DeleteObjectCommand({
+        Bucket: this.bucket,
+        Key: photo.object_key,
+      }));
+    } catch {
+      await this.db.query(
+        `INSERT INTO media_cleanup_jobs (object_key, reason)
+         VALUES ($1, 'photo_upload_sanitization')
+         ON CONFLICT (object_key) DO NOTHING`,
+        [photo.object_key],
+      );
+    }
     return { photoId, uploaded: true, moderationStatus: 'pending', sanitized: true };
   }
 
