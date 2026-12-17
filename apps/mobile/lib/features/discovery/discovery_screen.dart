@@ -95,6 +95,52 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     }
   }
 
+  Future<void> _reportProfile() async {
+    if (_profiles.isEmpty || _acting) return;
+    const reasons = [
+      'harassment',
+      'scam',
+      'fake_profile',
+      'underage',
+      'sexual_content',
+      'spam',
+      'other',
+    ];
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Report this profile'),
+        children: reasons
+            .map(
+              (value) => SimpleDialogOption(
+                onPressed: () => Navigator.of(context).pop(value),
+                child: Text(value.replaceAll('_', ' ')),
+              ),
+            )
+            .toList(),
+      ),
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await ApiClient.instance.dio.post(
+        '/safety/user-reports',
+        options: _authOptions,
+        data: {'userId': _profiles.first['userId'], 'category': reason},
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Report submitted for the safety team to review.')),
+        );
+      }
+    } on DioException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not submit the report. Please try again.')),
+        );
+      }
+    }
+  }
+
   Future<void> _swipe(String action) async {
     if (_profiles.isEmpty || _acting) return;
     final profile = _profiles.first;
@@ -246,6 +292,25 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                                             Text('${photos.length} approved photos', style: const TextStyle(color: Colors.white70, fontSize: 12)),
                                           ],
                                         ],
+                                      ),
+                                    ),
+                                    Positioned(
+                                      top: 10,
+                                      right: 10,
+                                      child: Material(
+                                        color: Colors.black45,
+                                        shape: const CircleBorder(),
+                                        child: PopupMenuButton<String>(
+                                          tooltip: 'Report profile',
+                                          icon: const Icon(Icons.more_horiz, color: Colors.white),
+                                          onSelected: (_) => _reportProfile(),
+                                          itemBuilder: (_) => const [
+                                            PopupMenuItem(
+                                              value: 'report',
+                                              child: Text('Report this profile'),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                     if (_acting)
