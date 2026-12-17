@@ -7,6 +7,7 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { DiscoveryModule } from './discovery/discovery.module';
+import { MatchesModule } from './matches/matches.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { DiscoveryModule } from './discovery/discovery.module';
     AuthModule,
     ProfilesModule,
     DiscoveryModule,
+    MatchesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
