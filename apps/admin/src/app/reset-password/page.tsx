@@ -1,6 +1,6 @@
-import "../auth-actions.css";
-
 "use client";
+
+import "../auth-actions.css";
 
 import { FormEvent, Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
