@@ -46,6 +46,10 @@ infra/
   docker/          Local development dependencies
 ```
 
+## GitHub Codespaces
+
+See [docs/codespaces.md](docs/codespaces.md) for a prepared cloud development workspace with the API, staff console, PostgreSQL/PostGIS and Redis.
+
 ## Local development
 
 Prerequisites: Node.js LTS, npm, Docker Compose, Flutter SDK (for mobile work), and PostgreSQL client tools.
