@@ -120,9 +120,12 @@ class _ChatScreenState extends State<ChatScreen> {
       final cursor = response.data['nextCursor'];
       if (!mounted) return;
       setState(() {
-        _messages.insertAll(0, items.where(
-          (incoming) => !_messages.any((existing) => existing['id'] == incoming['id']),
-        ));
+        final newItems = items.where(
+          (incoming) => !_messages.any(
+            (existing) => existing['id'] == incoming['id'],
+          ),
+        );
+        _messages.insertAll(0, newItems);
         _nextBefore = cursor is Map ? cursor['before']?.toString() : null;
         _nextBeforeId = cursor is Map ? cursor['beforeId']?.toString() : null;
       });
