@@ -2,6 +2,16 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 
+type Report = {
+  reportId: string;
+  reporterName: string | null;
+  reportedName: string | null;
+  category: string;
+  description: string | null;
+  status: string;
+  createdAt: string;
+};
+
 type Photo = {
   photoId: string;
   userId: string;
@@ -39,8 +49,11 @@ export default function HomePage() {
   const [password, setPassword] = useState('');
   const [token, setToken] = useState('');
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyPhoto, setBusyPhoto] = useState('');
+  const [busyReport, setBusyReport] = useState('');
+  const [resolutionNotes, setResolutionNotes] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -49,8 +62,12 @@ export default function HomePage() {
     setLoading(true);
     setError('');
     try {
-      const result = await apiRequest<{ items: Photo[] }>('/admin/moderation/photos/pending', accessToken);
-      setPhotos(result.items);
+      const [photoResult, reportResult] = await Promise.all([
+        apiRequest<{ items: Photo[] }>('/admin/moderation/photos/pending', accessToken),
+        apiRequest<{ items: Report[] }>('/admin/moderation/user-reports/open', accessToken),
+      ]);
+      setPhotos(photoResult.items);
+      setReports(reportResult.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load moderation queue');
       if (err instanceof Error && /unauthorized|forbidden|expired/i.test(err.message)) setToken('');
@@ -107,6 +124,37 @@ export default function HomePage() {
       setError(err instanceof Error ? err.message : 'Review action failed');
     } finally {
       setBusyPhoto('');
+    }
+  }
+
+  async function reviewReport(report: Report, status: 'triage' | 'investigating' | 'actioned' | 'dismissed') {
+    const resolutionNote = resolutionNotes[report.reportId]?.trim() ?? '';
+    if ((status === 'actioned' || status === 'dismissed') && !resolutionNote) {
+      setError('Add a resolution note before closing a safety report.');
+      return;
+    }
+    setBusyReport(report.reportId);
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest('/admin/moderation/user-reports/review', token, {
+        method: 'POST',
+        body: JSON.stringify({
+          reportId: report.reportId,
+          status,
+          ...(resolutionNote ? { resolutionNote } : {}),
+        }),
+      });
+      if (status === 'actioned' || status === 'dismissed') {
+        setReports((current) => current.filter((item) => item.reportId !== report.reportId));
+      } else {
+        setReports((current) => current.map((item) => item.reportId === report.reportId ? { ...item, status } : item));
+      }
+      setNotice(`Safety report moved to ${status.replace('_', ' ')}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Safety report review failed');
+    } finally {
+      setBusyReport('');
     }
   }
 
@@ -175,6 +223,33 @@ export default function HomePage() {
                 </article>
               ))}
             </div>
+            <div className="section-heading" style={{ marginTop: 48 }}>
+              <div><p className="eyebrow">MEMBER SAFETY</p><h2>Open safety reports</h2></div>
+              <span className="queue-count">{reports.length} open reports</span>
+            </div>
+            {reports.length === 0 ? (
+              <div className="empty-state"><strong>No open reports.</strong><span>New member safety reports will appear here for staff review.</span></div>
+            ) : (
+              <div className="safety-report-list">
+                {reports.map((report) => (
+                  <article className="review-card" key={report.reportId}>
+                    <div className="review-meta">
+                      <div><h3>{report.category.replaceAll('_', ' ')}</h3><span>{new Date(report.createdAt).toLocaleString()}</span></div>
+                      <span className="file-tag">{report.status}</span>
+                    </div>
+                    <p className="muted-copy">Reported member: <strong>{report.reportedName || 'Member'}</strong> · Submitted by {report.reporterName || 'Member'}</p>
+                    {report.description ? <p>{report.description}</p> : null}
+                    <label className="reason-field">Internal resolution note<textarea rows={2} maxLength={1000} value={resolutionNotes[report.reportId] ?? ''} onChange={(event) => setResolutionNotes((current) => ({ ...current, [report.reportId]: event.target.value }))} placeholder="Required to action or dismiss" /></label>
+                    <div className="decision-actions">
+                      <button className="quiet" disabled={busyReport === report.reportId} onClick={() => void reviewReport(report, 'triage')}>Triage</button>
+                      <button className="quiet" disabled={busyReport === report.reportId} onClick={() => void reviewReport(report, 'investigating')}>Investigate</button>
+                      <button className="approve" disabled={busyReport === report.reportId || !(resolutionNotes[report.reportId] ?? '').trim()} onClick={() => void reviewReport(report, 'actioned')}>Action</button>
+                      <button className="reject" disabled={busyReport === report.reportId || !(resolutionNotes[report.reportId] ?? '').trim()} onClick={() => void reviewReport(report, 'dismissed')}>Dismiss</button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </section>
         )}
         {error ? <p className="feedback error" role="alert">{error}</p> : null}
