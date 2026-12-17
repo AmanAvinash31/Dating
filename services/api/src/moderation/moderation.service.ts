@@ -4,7 +4,7 @@ import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
-import { ReviewPhotoDto } from './moderation.dto';
+import { ReviewPhotoDto, ReviewUserReportDto } from './moderation.dto';
 
 @Injectable()
 export class ModerationService {
@@ -39,6 +39,62 @@ export class ModerationService {
       return { ...safe, previewUrl, previewExpiresInSeconds: 120 };
     }));
     return { items: items };
+  }
+
+  async openUserReports() {
+    const result = await this.db.query(
+      `SELECT r.id AS "reportId",
+              r.reporter_user_id AS "reporterUserId",
+              reporter.display_name AS "reporterName",
+              r.reported_user_id AS "reportedUserId",
+              reported.display_name AS "reportedName",
+              r.category, r.description, r.status,
+              r.created_at AS "createdAt"
+       FROM safety_reports r
+       LEFT JOIN user_profiles reporter ON reporter.user_id = r.reporter_user_id
+       LEFT JOIN user_profiles reported ON reported.user_id = r.reported_user_id
+       WHERE r.status IN ('open', 'triage', 'investigating')
+       ORDER BY r.created_at ASC
+       LIMIT 100`,
+    );
+    return { items: result.rows };
+  }
+
+  async reviewUserReport(staffUserId: string, dto: ReviewUserReportDto) {
+    if (['actioned', 'dismissed'].includes(dto.status) && !dto.resolutionNote?.trim()) {
+      throw new BadRequestException('A resolution note is required to close a report');
+    }
+    const client = await this.db.connect();
+    try {
+      await client.query('BEGIN');
+      const found = await client.query(
+        `SELECT id, reported_user_id FROM safety_reports
+         WHERE id = $1 AND status IN ('open', 'triage', 'investigating')
+         FOR UPDATE`,
+        [dto.reportId],
+      );
+      const report = found.rows[0];
+      if (!report) throw new NotFoundException('Open safety report not found');
+      await client.query(
+        `UPDATE safety_reports
+         SET status = $2, reviewed_by = $3, reviewed_at = now(),
+             resolution_note = $4
+         WHERE id = $1`,
+        [dto.reportId, dto.status, staffUserId, dto.resolutionNote?.trim() || null],
+      );
+      await client.query(
+        `INSERT INTO moderation_events (staff_user_id, subject_user_id, action, reason)
+         VALUES ($1, $2, $3, $4)`,
+        [staffUserId, report.reported_user_id, `user_report_${dto.status}`, dto.resolutionNote?.trim() || null],
+      );
+      await client.query('COMMIT');
+      return { reportId: dto.reportId, status: dto.status };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async reviewPhoto(staffUserId: string, dto: ReviewPhotoDto) {
