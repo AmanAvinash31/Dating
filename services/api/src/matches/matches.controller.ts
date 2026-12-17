@@ -4,13 +4,14 @@ import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { BlockUserDto, MessageQueryDto, ReportMessageDto, SendMessageDto } from './matches.dto';
 import { MatchesService } from './matches.service';
+import { MatchesGateway } from './matches.gateway';
 
 type AuthRequest = Request & { user: { sub: string } };
 
 @Controller()
 @UseGuards(JwtAuthGuard)
 export class MatchesController {
-  constructor(private readonly matches: MatchesService) {}
+  constructor(private readonly matches: MatchesService, private readonly gateway: MatchesGateway) {}
 
   @Get('matches')
   listMine(@Req() request: AuthRequest) {
@@ -20,7 +21,10 @@ export class MatchesController {
   @Post('matches/:matchId/messages')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   sendMessage(@Req() request: AuthRequest, @Param('matchId') matchId: string, @Body() dto: SendMessageDto) {
-    return this.matches.sendMessage(matchId, request.user.sub, dto);
+    return this.matches.sendMessage(matchId, request.user.sub, dto).then((message) => {
+      this.gateway.publishMessage(matchId, message);
+      return message;
+    });
   }
 
   @Get('matches/:matchId/messages')
