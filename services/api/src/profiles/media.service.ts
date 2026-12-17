@@ -35,11 +35,11 @@ export class MediaService {
       Metadata: { owner: userId },
     });
     const uploadUrl = await getSignedUrl(this.s3, command, { expiresIn: 300 });
-    await this.db.query(
-      'INSERT INTO profile_photos (user_id, object_key, content_type, byte_size) VALUES ($1, $2, $3, $4)',
+    const inserted = await this.db.query(
+      'INSERT INTO profile_photos (user_id, object_key, content_type, byte_size) VALUES ($1, $2, $3, $4) RETURNING id',
       [userId, objectKey, dto.contentType, dto.byteSize],
     );
-    return { uploadUrl, method: 'PUT', requiredHeaders: { 'Content-Type': dto.contentType }, expiresInSeconds: 300, moderationStatus: 'pending' };
+    return { photoId: inserted.rows[0].id, uploadUrl, method: 'PUT', requiredHeaders: { 'Content-Type': dto.contentType }, expiresInSeconds: 300, moderationStatus: 'pending' };
   }
   async finalizePhotoUpload(userId: string, photoId: string) {
     if (!this.s3 || !this.bucket) {
