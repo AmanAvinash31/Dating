@@ -72,3 +72,7 @@ See [Architecture](docs/architecture.md) and [Security baseline](docs/security-b
 ## Build progress
 
 Track implementation, CI verification and remaining milestones in [docs/build-progress.md](docs/build-progress.md). Progress percentages are estimates across the complete product scope and are not production-readiness claims.
+
+## Staff operations console
+
+The Next.js moderation console lives in [apps/admin](apps/admin/README.md). It supports staff sign-in and photo review; use the setup guide to configure the API origin and CORS allowlist.
