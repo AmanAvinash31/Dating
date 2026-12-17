@@ -27,14 +27,14 @@ describe('MatchesService', () => {
     };
     query
       .mockResolvedValueOnce({ rows: [{ id: matchId }] })
-      .mockResolvedValueOnce({ rows: [newest, oldest] });
+      .mockResolvedValueOnce({ rows: [oldest, newest] });
 
     const result = await service.getMessages(matchId, userId, { limit: '2' });
 
-    expect(result.items).toEqual([oldest, newest]);
+    expect(result.items).toEqual([newest, oldest]);
     expect(result.nextCursor).toEqual({
-      before: oldest.createdAt,
-      beforeId: oldest.id,
+      before: newest.createdAt,
+      beforeId: newest.id,
     });
     const pageQuery = query.mock.calls[1][0] as string;
     expect(pageQuery).toContain('(created_at, id) < ($2::timestamptz, $3::uuid)');
