@@ -150,3 +150,18 @@ Staff-only endpoints:
 Risk cases are human-review signals only. They do not automatically suspend, shadow-ban, or permanently ban accounts. Staff decisions require a note and are written to `trust_risk_audit`. The reviewer cannot review their own account's case. A recorded `actioned` decision is an audit state, not an automatic account suspension.
 
 This is an initial deterministic heuristic layer, not a production-grade AI fraud detector. It does not yet identify device farms, emulator/device integrity, coordinated account clusters, payment scams, stolen identities, or off-platform grooming. It can produce false positives and must be calibrated against labeled data before enforcement policies are introduced. Migration 0011 must be applied before these endpoints operate. A retention/cleanup worker for `trust_activity_events`, richer appeals workflow, provider-backed device signals and model evaluation remain launch requirements.
+
+## Behavioral bot/scam risk monitoring
+
+The initial trust-risk pipeline records swipe and message activity counts and HMAC fingerprints of normalized message content. It stores no raw message body or raw IP address in the trust activity table. Signals currently cover unusually rapid swipe volume, unusually high message volume and repetitive message patterns.
+
+Signals create or update a staff-review case and set `app_users.trust_review_status` to `review_required`. They do **not** automatically suspend, shadow-ban or permanently ban an account. A moderator can move a case to investigating, clear it or record an action; each decision is audited in `trust_risk_audit`. These are initial heuristics, not a validated machine-learning fraud detector. Threshold calibration, device-integrity signals, suspicious-link/payment scam classifiers, appeals and abuse red-teaming remain launch work.
+
+Set a dedicated random `TRUST_SIGNAL_HMAC_SECRET` in each environment. If it is unset, the service currently falls back to `JWT_ACCESS_SECRET`; use separate keys in production and rotate them under an operational key-management process.
+
+Staff endpoints (moderator/admin only):
+
+- `GET /v1/admin/moderation/trust-risk/open` — list open/investigating cases ordered by risk score.
+- `POST /v1/admin/moderation/trust-risk/review` with `{ "caseId": "<uuid>", "action": "investigating", "note": "..." }` or action `cleared` / `actioned` — records a human decision and audit note. This endpoint does not itself ban an account.
+
+Migration 0011 creates the behavioral event, risk-case and audit tables.
