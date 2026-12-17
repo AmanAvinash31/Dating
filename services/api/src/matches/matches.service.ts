@@ -127,7 +127,7 @@ export class MatchesService {
     const result = await this.db.query(
       `SELECT cm.id, cm.match_id, m.user_low_id, m.user_high_id
        FROM chat_messages cm JOIN user_matches m ON m.id = cm.match_id
-       WHERE cm.id = $1 AND (m.user_low_id = $2 OR m.user_high_id = $2)`,
+       WHERE cm.id = $1 AND cm.sender_user_id <> $2 AND (m.user_low_id = $2 OR m.user_high_id = $2)`,
       [dto.messageId, userId],
     );
     const message = result.rows[0];
