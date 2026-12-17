@@ -46,4 +46,33 @@ describe('TrustRiskService', () => {
     expect(insertedValues[2]).toMatch(/^[a-f0-9]{64}$/);
     expect(insertedValues).not.toContain('hello there');
   });
+
+  it('does not flag an ordinary external link on its own', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ last_minute: 1, last_five_minutes: 1, hashed_events: 1, distinct_hashes: 1 }] });
+    const result = await service.recordActivity(userId, 'message', 'Here is the event page https://example.com/info');
+    expect(result.flagged).toBe(false);
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens a human-review case when a link is paired with a money request', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ last_minute: 1, last_five_minutes: 1, hashed_events: 1, distinct_hashes: 1 }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] });
+    const result = await service.recordActivity(
+      userId,
+      'message',
+      'Please send money to me using this link https://example.com/pay',
+    );
+    expect(result).toEqual({
+      flagged: true,
+      score: 55,
+      signals: { external_link_shared: 1, payment_or_money_solicitation: 1 },
+    });
+    expect(query.mock.calls[2][0]).toContain('INSERT INTO trust_risk_cases');
+  });
+
 });
