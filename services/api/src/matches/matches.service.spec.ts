@@ -62,6 +62,30 @@ describe('MatchesService', () => {
     expect(query.mock.calls[0][1]).toEqual([matchId, userId, 'Hello']);
   });
 
+  it('prevents members from reporting themselves', async () => {
+    await expect(service.reportUser(userId, {
+      userId,
+      category: 'other',
+    })).rejects.toThrow('You cannot report your own account');
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('records a report against an existing member', async () => {
+    const reportId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    query
+      .mockResolvedValueOnce({ rows: [{ id: userId }] })
+      .mockResolvedValueOnce({ rows: [{ id: reportId }] });
+
+    const result = await service.reportUser(userId, {
+      userId: '33333333-3333-4333-8333-333333333333',
+      category: 'scam',
+      description: 'Suspicious payment request',
+    });
+
+    expect(result).toEqual({ reported: true, reportId });
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
   it('rejects whitespace-only messages', async () => {
     await expect(service.sendMessage(matchId, userId, { body: '   ' }))
       .rejects.toThrow('Message cannot be empty');
