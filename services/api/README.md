@@ -113,3 +113,7 @@ Rejected photos require a reason. Decisions and reviewer identity are written to
 **Initial staff provisioning:** no public endpoint can grant staff privileges. After applying migration 0008, an authorized database operator must promote a vetted account through a controlled, audited database session, for example:
 `UPDATE app_users SET staff_role = 'admin' WHERE id = '<verified-account-uuid>' AND status = 'active';`
 Do not run this against an unverified account or expose the SQL through a client-facing API. Production requires MFA/SSO for staff, least-privilege roles, access reviews and stronger audit retention.
+
+## Age assurance gate
+
+Discovery and swipe operations require `app_users.age_assurance_status = 'verified'` for both members. A self-declared date of birth and email verification alone do not grant access to discovery. The initial schema defaults this status to `not_started`; no third-party age-assurance provider, document capture, biometric check, or staff verification workflow is connected yet. Until an approved provider and review process are configured, newly registered accounts will remain unable to discover or swipe. Do not manually set this flag for ordinary accounts without a documented, approved verification procedure and audit trail.
