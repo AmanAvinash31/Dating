@@ -70,8 +70,9 @@ export class ModerationService {
       const found = await client.query(
         `SELECT id, reported_user_id FROM safety_reports
          WHERE id = $1 AND status IN ('open', 'triage', 'investigating')
+           AND reporter_user_id <> $2 AND reported_user_id <> $2
          FOR UPDATE`,
-        [dto.reportId],
+        [dto.reportId, staffUserId],
       );
       const report = found.rows[0];
       if (!report) throw new NotFoundException('Open safety report not found');
