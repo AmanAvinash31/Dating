@@ -6,7 +6,7 @@ This tracker separates implementation from verification. A feature is not produc
 
 ## Overall progress
 
-**Estimated overall completion: 26%**
+**Estimated overall completion: 27%**
 
 This is a planning estimate across the complete mobile application, backend, admin console, safety systems, payments, cloud operations, QA and launch. It is not a claim of production readiness.
 
@@ -17,9 +17,9 @@ This is a planning estimate across the complete mobile application, backend, adm
 | Profiles and preferences | 70% | Profile CRUD, preferences, presigned S3 upload and server-verified upload finalization. Need safe member-facing image delivery and mobile UI. |
 | Discovery and matching | 70% | Eligibility filters, reciprocal preferences, swipe and mutual-match persistence. Need tests, product tuning, geospatial opt-in and complete UX. |
 | Match management and chat | 55% | Match list, persistent text messages, Socket.IO room authorization, block/unmatch/report. Need receipts, notifications, retention controls, scaling and client UI. |
-| Safety and moderation | 38% | Block/report APIs, staff-role authorization, pending-photo review queue, short-lived private previews and moderation audit events. Need full case management, escalation, appeals, scam operations and policies. |
+| Safety and moderation | 40% | Block/report APIs, staff-role authorization, pending-photo review queue, short-lived private previews, moderation audit events and self-review prevention. Need full case management, escalation, appeals, scam operations and policies. |
 | Mobile application | 10% | Flutter project shell only. Core onboarding, discovery, chat and account screens remain. |
-| Admin dashboard | 12% | Next.js shell plus staff-protected photo moderation APIs. Admin UI, support, analytics and staff MFA/SSO remain. |
+| Admin dashboard | 22% | Staff sign-in, in-memory access token handling, pending-photo review queue, temporary private previews and approve/reject actions. Need verified admin CI, member/support tools, analytics, MFA/SSO and broader audit views. |
 | AI compatibility and fraud detection | 5% | Architecture direction only. Feature engineering, model evaluation, human review and monitoring remain. |
 | Payments and subscriptions | 0% | Not implemented. |
 | Cloud deployment and launch readiness | 5% | Local compose and CI foundation. Cloud infrastructure, observability, backups, security review and release validation remain. |
