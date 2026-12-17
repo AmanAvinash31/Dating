@@ -79,3 +79,18 @@ Authenticated endpoints:
 Discovery excludes the signed-in user, inactive/unverified accounts, hidden profiles, profiles that opted out of discovery, blocked relationships, prior swipes, and existing matches. Age preferences are applied in both directions. Empty interest filters mean no gender-identity filter. Candidate responses contain only display name, bio, gender identity, calculated age, and IDs/content types for approved photos; never email, birth date, phone, storage keys, or precise location.
 
 A mutual like creates one match row. Pair-level transaction advisory locking serializes simultaneous likes to avoid missing a match during a race. This initial endpoint is a backend foundation: photo delivery URLs, match management, chat authorization, reporting/blocking UI, and automated integration tests are still separate milestones. Distance preference is stored but not applied until an explicit, privacy-safe approximate-location opt-in and geospatial flow are implemented.
+
+## Matches, persistent chat and safety controls
+
+Authenticated REST endpoints:
+
+- `GET /v1/matches` — list active matches and latest message preview.
+- `GET /v1/matches/:matchId/messages?limit=30&before=<ISO-8601 timestamp>` — retrieve chronological message history.
+- `POST /v1/matches/:matchId/messages` with `{ "body": "Hello" }` — persist and broadcast a text message.
+- `DELETE /v1/matches/:matchId` — unmatch and close the conversation.
+- `POST /v1/safety/blocks` with `{ "userId": "<uuid>" }` — block a user and close any active match.
+- `POST /v1/safety/message-reports` with message ID, reason and optional details — submit a moderation report.
+
+Live chat uses Socket.IO namespace `/chat`. Connect with the short-lived access JWT in `auth.token`, then emit `match:join` with `{ "matchId": "<uuid>" }`. The server verifies active match membership before joining the room. New messages are persisted through the REST endpoint and then emitted as `chat:message` to the match room. Clients must reconnect with a refreshed access token after expiry.
+
+Only plain text is supported at this stage. Message edits/deletes, delivery/read receipts, attachments, push notifications, moderation queues, message retention policy and end-to-end encryption are not implemented. This is not yet an end-to-end encrypted messenger; transport encryption (TLS) and database/storage controls must be configured in deployment. A blocked or unmatched conversation cannot accept new messages.
