@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
 import '../matches/matches_screen.dart';
+import '../auth/welcome_screen.dart';
 
 class DiscoveryScreen extends StatefulWidget {
   const DiscoveryScreen({super.key, required this.accessToken});
@@ -31,6 +32,33 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   void initState() {
     super.initState();
     _loadProfiles();
+  }
+
+  Future<void> _confirmSignOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text('You can sign in again whenever you are ready.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await ApiClient.instance.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+      (_) => false,
+    );
   }
 
   Future<void> _loadProfiles() async {
@@ -131,6 +159,11 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
               MaterialPageRoute(builder: (_) => MatchesScreen(accessToken: widget.accessToken)),
             ),
             icon: const Icon(Icons.chat_bubble_outline_rounded),
+          ),
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: _acting ? null : _confirmSignOut,
+            icon: const Icon(Icons.logout_rounded),
           ),
           IconButton(
             tooltip: 'Refresh discovery',
