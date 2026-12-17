@@ -101,6 +101,16 @@ class ApiClient {
     }
   }
 
+  Future<void> logout() async {
+    try {
+      await dio.post('/auth/logout');
+    } on DioException {
+      // Clear local credentials even when the network is unavailable.
+    } finally {
+      await clearSession();
+    }
+  }
+
   Future<void> clearSession() async {
     accessToken = null;
     await cookieJar.deleteAll();
