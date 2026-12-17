@@ -3,6 +3,7 @@
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS citext;
 
 CREATE TABLE app_users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -61,5 +62,3 @@ CREATE TABLE safety_reports (
 CREATE INDEX safety_reports_status_created_idx ON safety_reports(status, created_at);
 CREATE INDEX app_users_status_created_idx ON app_users(status, created_at);
 
--- CITEXT is required for case-insensitive email uniqueness.
-CREATE EXTENSION IF NOT EXISTS citext;
