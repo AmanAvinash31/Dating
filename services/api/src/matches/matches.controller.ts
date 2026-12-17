@@ -38,11 +38,13 @@ export class MatchesController {
   }
 
   @Post('safety/blocks')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   blockUser(@Req() request: AuthRequest, @Body() dto: BlockUserDto) {
     return this.matches.blockUser(request.user.sub, dto);
   }
 
   @Post('safety/message-reports')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   reportMessage(@Req() request: AuthRequest, @Body() dto: ReportMessageDto) {
     return this.matches.reportMessage(request.user.sub, dto);
   }
