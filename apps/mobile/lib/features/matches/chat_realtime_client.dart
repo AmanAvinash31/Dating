@@ -1,11 +1,15 @@
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
+import '../../core/api_client.dart';
+
 class ChatRealtimeClient {
   io.Socket? _socket;
+  bool _refreshingAuth = false;
 
   void connect({
     required String matchId,
     required String accessToken,
+    required Future<String?> Function() refreshAccessToken,
     required void Function(Map<String, dynamic> message) onMessage,
   }) {
     final api = Uri.parse(
@@ -25,7 +29,19 @@ class ChatRealtimeClient {
     );
     _socket = socket;
     socket.onConnect((_) {
+      _refreshingAuth = false;
       socket.emit('match:join', {'matchId': matchId});
+    });
+    socket.onConnectError((_) async {
+      if (_refreshingAuth) return;
+      _refreshingAuth = true;
+      final refreshed = await refreshAccessToken();
+      if (refreshed == null || _socket != socket) {
+        _refreshingAuth = false;
+        return;
+      }
+      socket.auth = {'token': refreshed};
+      socket.connect();
     });
     socket.on('chat:message', (data) {
       if (data is Map) {
