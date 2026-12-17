@@ -34,7 +34,7 @@ export class AuthController {
     return { message: 'If the account requires verification, an email will be sent when delivery is available.' };
   }
 
-  @Throttle(3, 60)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post('request-password-reset')
   @HttpCode(HttpStatus.ACCEPTED)
   async requestPasswordReset(@Body() dto: RequestPasswordResetDto) {
@@ -42,14 +42,14 @@ export class AuthController {
     return { message: 'If an eligible account exists, password reset instructions will be sent.' };
   }
 
-  @Throttle(5, 60)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('reset-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.auth.resetPassword(dto);
   }
 
-  @Throttle(5, 60)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) response: Response) {
