@@ -68,3 +68,7 @@ Never commit real credentials, signing keys, production URLs, or user data. Use 
 7. App-store review and legal/compliance review completed for each launch market.
 
 See [Architecture](docs/architecture.md) and [Security baseline](docs/security-baseline.md).
+
+## Build progress
+
+Track implementation, CI verification and remaining milestones in [docs/build-progress.md](docs/build-progress.md). Progress percentages are estimates across the complete product scope and are not production-readiness claims.
