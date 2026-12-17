@@ -5,7 +5,7 @@ import { BlockUserDto, MessageQueryDto, ReportMessageDto, ReportUserDto, SendMes
 
 @Injectable()
 export class MatchesService {
-  constructor(@Inject(PG_POOL) private readonly db: Pool) {}
+  constructor(@Inject(PG_POOL) private readonly db: Pool, private readonly trustRisk: TrustRiskService) {}
 
   async canConnect(userId: string): Promise<boolean> {
     const result = await this.db.query(
@@ -61,6 +61,7 @@ export class MatchesService {
       [matchId, userId],
     );
     if (!result.rows[0]) throw new NotFoundException('Active match not found');
+    await this.trustRisk.recordActivity(userId, 'message', body.toLowerCase().replace(/\\s+/g, ' ').trim());
     return result.rows[0];
   }
 
