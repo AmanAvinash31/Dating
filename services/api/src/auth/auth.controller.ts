@@ -12,21 +12,21 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
-  @Throttle(5, 60)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('register')
   @HttpCode(HttpStatus.ACCEPTED)
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
   }
 
-  @Throttle(10, 60)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('verify-email')
   @HttpCode(HttpStatus.NO_CONTENT)
   verifyEmail(@Body() dto: VerifyEmailDto) {
     return this.auth.verifyEmail(dto);
   }
 
-  @Throttle(3, 60)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post('resend-verification')
   @HttpCode(HttpStatus.ACCEPTED)
   async resendVerification(@Body() dto: RequestPasswordResetDto) {
