@@ -2,10 +2,11 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { DiscoveryQueryDto, SwipeDto } from './discovery.dto';
+import { MediaService } from '../profiles/media.service';
 
 @Injectable()
 export class DiscoveryService {
-  constructor(@Inject(PG_POOL) private readonly db: Pool) {}
+  constructor(@Inject(PG_POOL) private readonly db: Pool, private readonly media: MediaService) {}
 
   async getCandidates(userId: string, query: DiscoveryQueryDto) {
     const limit = query.limit === undefined ? 20 : Number(query.limit);
@@ -57,8 +58,19 @@ export class DiscoveryService {
       [userId, query.cursor ?? null, limit],
     );
     const rows = result.rows;
+    const photoIds = rows.flatMap((row) =>
+      (row.photos as Array<{ id: string }>).map((photo) => photo.id),
+    );
+    const photoUrls = await this.media.createApprovedPhotoUrls(photoIds);
+    const items = rows.map((row) => ({
+      ...row,
+      photos: (row.photos as Array<{ id: string; contentType: string }>).map((photo) => ({
+        ...photo,
+        url: photoUrls.get(photo.id) ?? null,
+      })),
+    }));
     return {
-      items: rows,
+      items,
       nextCursor: rows.length === limit ? rows[rows.length - 1].userId : null,
     };
   }
