@@ -38,3 +38,23 @@ The API supports:
 Tokens are generated with cryptographically secure randomness, stored only as SHA-256 hashes, expire, and are single-use. Password reset revokes all active refresh sessions. Recovery responses do not reveal whether an email address has an account.
 
 Email delivery uses the Resend API. Configure `RESEND_API_KEY`, `EMAIL_FROM` (a verified sender), and `PUBLIC_APP_URL`. Without these settings the API deliberately does not expose verification/reset tokens; registration remains pending and email delivery reports `provider_not_configured`. Apply migrations in numerical order before deploying.
+
+## Profile onboarding
+
+After successful email verification and login, clients can use the bearer access token:
+
+- `GET /v1/profiles/me` — retrieve the signed-in user's profile.
+- `PUT /v1/profiles/me` — create or update the signed-in user's profile.
+
+Example request:
+
+```json
+{
+  "displayName": "Alex",
+  "bio": "Coffee, hiking, and live music.",
+  "genderIdentity": "Prefer not to say",
+  "visibility": "discoverable"
+}
+```
+
+Profile writes are scoped to the authenticated token subject; clients cannot supply another user's ID. A profile is private to its owner at this stage; discovery and media upload are separate milestones.
