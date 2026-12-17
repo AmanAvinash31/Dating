@@ -295,14 +295,17 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
           const SizedBox(height: 8),
           const Text('There are no more profiles to show right now.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
           const SizedBox(height: 18),
-          OutlinedButton(onPressed: () {
-            setState(() {
-              _profiles.clear();
-              _cursor = null;
-              _hasMore = true;
-            });
-            _loadProfiles();
-          }, child: const Text('Check again')),
+          OutlinedButton(
+            onPressed: () {
+              setState(() {
+                _profiles.clear();
+                _cursor = null;
+                _hasMore = true;
+              });
+              unawaited(_loadProfiles());
+            },
+            child: const Text('Check again'),
+          ),
         ],
       ),
     );
