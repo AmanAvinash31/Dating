@@ -4,9 +4,6 @@ import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
 async function bootstrap(): Promise<void> {
-  if (!process.env.JWT_ACCESS_SECRET || process.env.JWT_ACCESS_SECRET.length < 32) {
-    throw new Error('JWT_ACCESS_SECRET must be configured with at least 32 characters');
-  }
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.setGlobalPrefix('v1');
   app.use(cookieParser());
