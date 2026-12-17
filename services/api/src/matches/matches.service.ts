@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { BlockUserDto, MessageQueryDto, ReportMessageDto, ReportUserDto, SendMessageDto } from './matches.dto';
 import { TrustRiskService } from '../trust/trust-risk.service';
+import { TrustRiskService } from '../trust/trust-risk.service';
 
 @Injectable()
 export class MatchesService {
@@ -62,7 +63,6 @@ export class MatchesService {
       [matchId, userId],
     );
     if (!result.rows[0]) throw new NotFoundException('Active match not found');
-    await this.trustRisk.recordActivity(userId, 'message', body.toLowerCase().replace(/\\s+/g, ' ').trim());
     return result.rows[0];
   }
 
@@ -110,6 +110,11 @@ export class MatchesService {
       [matchId, userId, body],
     );
     if (!result.rows[0]) throw new NotFoundException('Active match not found');
+    try {
+      await this.trustRisk.recordActivity(userId, 'message', body.toLowerCase().replace(/\\s+/g, ' ').trim());
+    } catch {
+      // Risk telemetry must not block a valid message send.
+    }
     return result.rows[0];
   }
 
