@@ -13,11 +13,11 @@ This is a planning estimate across the complete mobile application, backend, adm
 | Workstream | Estimated completion | Evidence / remaining work |
 |---|---:|---|
 | Architecture and foundation | 85% | Monorepo, initial architecture, local Postgres/PostGIS + Redis compose, CI. Need lockfiles, environment hardening and deployment architecture. |
-| Authentication and account security | 82% | Registration, email verification and password-reset APIs, public verification/reset web pages, resend-verification action, Argon2id, refresh rotation, JWT and coordinated in-memory mobile access-token refresh. Need integration tests, abuse controls, production email setup and deep-link handoff. |
-| Profiles and preferences | 82% | Profile CRUD, preference editor, mobile photo upload, presigned S3 transfer, Sharp decoding/re-encoding to sanitized WebP, EXIF stripping, human moderation gate and short-lived approved-photo URLs. Need photo deletion/gallery management, image moderation automation and end-to-end storage tests. |
-| Discovery and matching | 82% | Eligibility filters, reciprocal preferences, swipe and mutual-match persistence, Flutter discovery cards, pass/like interactions and match feedback. Discovery displays only approved photos through short-lived signed URLs. Need pagination/expiry handling, tests, geospatial opt-in and product tuning. |
+| Authentication and account security | 85% | Registration, email verification and password-reset APIs, public verification/reset web pages, mobile resend-verification and reset requests, Argon2id, refresh rotation, JWT and coordinated in-memory mobile access-token refresh. Need integration tests, abuse controls, production email setup and deep-link handoff. |
+| Profiles and preferences | 84% | Profile CRUD, preference editor, mobile photo upload, presigned S3 transfer, Sharp decoding/re-encoding to sanitized WebP, EXIF stripping, human moderation gate, short-lived approved-photo URLs and age-assurance status surfaced during onboarding. Need photo deletion/gallery management, provider-based age assurance, image moderation automation and end-to-end storage tests. |
+| Discovery and matching | 82% | Eligibility filters, reciprocal preferences, swipe and mutual-match persistence, Flutter discovery cards, pass/like interactions and match feedback. Discovery displays only approved photos through short-lived signed URLs and now fails closed unless age assurance is verified. Provider integration remains a launch blocker. Need pagination/expiry handling, geospatial opt-in and product tuning. |
 | Match management and chat | 80% | Flutter matches inbox and Socket.IO-enabled chat, REST-persisted messages, stable composite timestamp/UUID pagination, message reporting, block and unmatch controls. Backend unit tests cover access control, message trimming and pagination. Need reconnect/token refresh, receipts, notifications, retention controls and two-user end-to-end tests. |
-| Safety and moderation | 46% | Block/report APIs and mobile controls, staff-role authorization, pending-photo review queue, short-lived private previews, moderation audit events, self-review prevention and sanitized image pipeline. Need full case management, escalation, appeals, scam operations, identity/age assurance and policies. |
+| Safety and moderation | 50% | Block/report APIs and mobile controls, staff-role authorization, pending-photo review queue, short-lived private previews, moderation audit events, self-review prevention, sanitized image pipeline and fail-closed age assurance enforcement. Need provider-backed verification, full case management, escalation, appeals, scam operations and policies. |
 | Mobile application | 50% | Flutter welcome, registration/resend verification, sign-in, coordinated in-memory token refresh, secure logout, profile editor, preferences, sanitized photo upload, discovery/swipes, matches inbox and Socket.IO-enabled chat with cursor-based history, report/block/unmatch controls. Widget tests and analysis passed; Android debug APK build is running in CI. iOS compilation, deep-link handling, photo gallery/deletion, push notifications and full QA remain. |
 | Admin dashboard | 34% | Staff sign-in, in-memory access token handling, pending-photo review queue, temporary private previews and approve/reject actions; public email-verification and password-reset pages are added. Admin CI passed for the auth pages. Member/support tools, analytics, MFA/SSO and broader audit views remain. |
 | AI compatibility and fraud detection | 5% | Architecture direction only. Feature engineering, model evaluation, human review and monitoring remain. |
@@ -36,21 +36,23 @@ Do not count a workstream as production-ready without evidence for all applicabl
 ## Implemented backend and client scope
 
 - Identity, authentication, email verification, password recovery and refresh-session rotation.
-- Public web pages to consume verification and password-reset links.
-- Profile and preference APIs with Flutter editors.
+- Public web pages to consume verification and password-reset links; mobile resend and reset request actions.
+- Profile and preference APIs with Flutter editors and visible age-assurance status.
 - Private S3 profile-photo uploads; server-side image decoding, size/dimension enforcement, orientation normalization, WebP re-encoding and EXIF stripping.
 - Human photo moderation, audit events and short-lived signed URLs for approved photos only.
 - Next.js staff console with sign-in, pending-photo queue and approve/reject actions.
-- Discovery eligibility, mutual preferences, swipe and match persistence; Flutter discovery cards.
-- Match listing and REST-based mobile chat; Socket.IO backend room authorization.
+- Discovery eligibility, mutual preferences, swipe and match persistence; discovery fails closed until age assurance is verified.
+- Match listing and Flutter chat using REST persistence plus authenticated Socket.IO live delivery.
+- Composite timestamp/UUID message pagination and Flutter older-history loading.
 - Blocking, unmatching and message-report submission, surfaced in the mobile chat UI.
+- API unit tests for messaging pagination, validation and age-assurance gating.
 
 ## Latest verification snapshot
 
-- API CI passed for Sharp-based photo sanitization, private approved-photo delivery and active-account checks on realtime sockets. Match-message unit tests and the cursor correction are in the current API CI queue.
-- Admin CI passed for the staff console and public email-verification/password-reset pages.
-- Flutter analysis and widget tests passed for the onboarding, discovery, matches/chat and Socket.IO flow. The new native-platform bootstrap succeeded; Android debug APK compilation is currently running. The cursor-pagination UI is in a newer Flutter CI run.
-- No live AWS bucket, database migration execution, two-user end-to-end journey, iOS compilation, or production deployment has been validated.
+- API build and Jest unit tests passed on GitHub Actions for match messaging and composite pagination; the age-assurance gate tests also passed. The newest API changes are being re-run through CI.
+- Flutter dependency resolution, static analysis and two widget tests have passed on earlier workflow commits. The Android debug build exposed a CI JDK 25/Kotlin version-parser incompatibility; the workflow now explicitly pins Temurin Java 17. The latest mobile lint and Android build are pending verification.
+- Admin CI passed for the staff console and public email action pages.
+- No live AWS bucket, database migration execution, end-to-end user journey, app-store release, or production deployment has been validated.
 
 ## Next milestones
 
