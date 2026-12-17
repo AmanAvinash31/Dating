@@ -25,3 +25,16 @@ Apply SQL migrations manually in filename order for this early phase. The migrat
 ## Security notes
 
 Passwords use Argon2id. Refresh tokens are random opaque values stored only as SHA-256 hashes and rotated on refresh. The refresh cookie is HttpOnly and SameSite=Strict. Production deployments must enforce HTTPS, configure secure cookie settings, rate limits, monitoring, and a real email verification provider. Access-token route guards, CSRF strategy, account recovery, and automated security tests remain to be implemented.
+
+## Email verification and password recovery
+
+The API supports:
+
+- `POST /v1/auth/verify-email` with `{ "email": "...", "token": "..." }`
+- `POST /v1/auth/resend-verification` with `{ "email": "..." }`
+- `POST /v1/auth/request-password-reset` with `{ "email": "..." }`
+- `POST /v1/auth/reset-password` with `{ "token": "...", "password": "..." }`
+
+Tokens are generated with cryptographically secure randomness, stored only as SHA-256 hashes, expire, and are single-use. Password reset revokes all active refresh sessions. Recovery responses do not reveal whether an email address has an account.
+
+Email delivery uses the Resend API. Configure `RESEND_API_KEY`, `EMAIL_FROM` (a verified sender), and `PUBLIC_APP_URL`. Without these settings the API deliberately does not expose verification/reset tokens; registration remains pending and email delivery reports `provider_not_configured`. Apply migrations in numerical order before deploying.
