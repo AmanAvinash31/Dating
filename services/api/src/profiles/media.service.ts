@@ -1,9 +1,10 @@
 import { BadRequestException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
-import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Pool } from 'pg';
+import sharp from 'sharp';
 import { PG_POOL } from '../database/database.module';
 import { PhotoUploadDto } from './media.dto';
 
@@ -94,13 +95,78 @@ export class MediaService {
       throw new BadRequestException('Uploaded photo metadata does not match the authorized upload');
     }
 
-    const updated = await this.db.query(
-      `UPDATE profile_photos SET uploaded_at = now()
-       WHERE id = $1 AND user_id = $2 AND uploaded_at IS NULL
-       RETURNING id`,
-      [photoId, userId],
-    );
-    return { photoId, uploaded: true, moderationStatus: 'pending', finalized: Boolean(updated.rows[0]) };
+    let sanitized: Buffer;
+    try {
+      const source = await this.s3.send(new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: photo.object_key,
+      }));
+      if (!source.Body) throw new Error('Missing object body');
+      const original = Buffer.from(await source.Body.transformToByteArray());
+      const expectedFormat = photo.content_type === 'image/jpeg'
+        ? 'jpeg'
+        : photo.content_type === 'image/png' ? 'png' : 'webp';
+      const metadata = await sharp(original, {
+        failOn: 'error',
+        limitInputPixels: 40_000_000,
+      }).metadata();
+      if (
+        metadata.format !== expectedFormat ||
+        !metadata.width ||
+        !metadata.height ||
+        metadata.width < 300 ||
+        metadata.height < 300
+      ) {
+        throw new Error('Unsupported or undersized image');
+      }
+      sanitized = await sharp(original, {
+        failOn: 'error',
+        limitInputPixels: 40_000_000,
+      })
+        .rotate()
+        .resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 84, effort: 4 })
+        .toBuffer();
+      if (sanitized.length > 10 * 1024 * 1024) {
+        throw new Error('Sanitized image exceeds the allowed size');
+      }
+    } catch {
+      throw new BadRequestException('The uploaded file is not a valid supported image');
+    }
+
+    const cleanKey = `profile-photos/${userId}/${randomUUID()}.webp`;
+    await this.s3.send(new PutObjectCommand({
+      Bucket: this.bucket,
+      Key: cleanKey,
+      Body: sanitized,
+      ContentType: 'image/webp',
+      ContentLength: sanitized.length,
+      Metadata: { owner: userId },
+      CacheControl: 'private, max-age=0, no-store',
+    }));
+
+    try {
+      const updated = await this.db.query(
+        `UPDATE profile_photos
+         SET object_key = $3, content_type = 'image/webp',
+             byte_size = $4, uploaded_at = now()
+         WHERE id = $1 AND user_id = $2 AND uploaded_at IS NULL
+         RETURNING id`,
+        [photoId, userId, cleanKey, sanitized.length],
+      );
+      if (!updated.rows[0]) {
+        await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: cleanKey }));
+        return { photoId, uploaded: true, moderationStatus: 'pending' };
+      }
+      await this.s3.send(new DeleteObjectCommand({
+        Bucket: this.bucket,
+        Key: photo.object_key,
+      }));
+      return { photoId, uploaded: true, moderationStatus: 'pending', sanitized: true };
+    } catch (error) {
+      await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: cleanKey })).catch(() => undefined);
+      throw error;
+    }
   }
 
 }
