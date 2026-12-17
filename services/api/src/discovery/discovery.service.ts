@@ -78,10 +78,11 @@ export class DiscoveryService {
         `SELECT u.id
          FROM app_users u
          JOIN user_profiles p ON p.user_id = u.id AND p.visibility = 'discoverable'
-         JOIN user_preferences pref ON pref.user_id = u.id AND pref.show_me = true
+         LEFT JOIN user_preferences pref ON pref.user_id = u.id
          WHERE u.id = $1 AND u.status = 'active' AND u.email_verified_at IS NOT NULL
            AND EXISTS (SELECT 1 FROM app_users actor WHERE actor.id = $2 AND actor.status = 'active' AND actor.email_verified_at IS NOT NULL)
            AND u.date_of_birth IS NOT NULL
+           AND COALESCE(pref.show_me, true) = true
            AND date_part('year', age(current_date, u.date_of_birth)) BETWEEN
              COALESCE((SELECT min_age FROM user_preferences WHERE user_id = $2), 18) AND
              COALESCE((SELECT max_age FROM user_preferences WHERE user_id = $2), 99)
