@@ -164,6 +164,7 @@ export default function HomePage() {
     } finally {
       setToken('');
       setPhotos([]);
+      setReports([]);
       setNotice('Signed out.');
     }
   }
