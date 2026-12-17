@@ -255,6 +255,55 @@ export class MediaService {
     }
   }
 
+  async processCleanupJobs(batchSize = 20) {
+    if (!this.s3 || !this.bucket) return { processed: 0, failed: 0, skipped: true };
+    const client = await this.db.connect();
+    let processed = 0;
+    let failed = 0;
+    try {
+      await client.query('BEGIN');
+      const jobs = await client.query(
+        `SELECT id, object_key FROM media_cleanup_jobs
+         WHERE processed_at IS NULL
+         ORDER BY created_at ASC
+         FOR UPDATE SKIP LOCKED
+         LIMIT $1`,
+        [Math.min(Math.max(batchSize, 1), 100)],
+      );
+      for (const job of jobs.rows) {
+        try {
+          await this.s3.send(new DeleteObjectCommand({
+            Bucket: this.bucket,
+            Key: job.object_key,
+          }));
+          await client.query(
+            `UPDATE media_cleanup_jobs
+             SET attempts = attempts + 1, processed_at = now(), last_error = NULL
+             WHERE id = $1`,
+            [job.id],
+          );
+          processed += 1;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Object deletion failed';
+          await client.query(
+            `UPDATE media_cleanup_jobs
+             SET attempts = attempts + 1, last_error = $2
+             WHERE id = $1`,
+            [job.id, message.slice(0, 500)],
+          );
+          failed += 1;
+        }
+      }
+      await client.query('COMMIT');
+      return { processed, failed, skipped: false };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   async deletePhoto(userId: string, photoId: string) {
     const client = await this.db.connect();
     let objectKey: string | undefined;
