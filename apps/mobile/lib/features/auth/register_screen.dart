@@ -14,7 +14,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _api = ApiClient();
+  final _api = ApiClient.instance;
   DateTime? _dateOfBirth;
   bool _submitting = false;
   bool _acceptedAdultTerms = false;
