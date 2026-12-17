@@ -18,17 +18,25 @@ export class MatchesGateway implements OnGatewayConnection, OnGatewayDisconnect 
       const token = client.handshake.auth?.token ??
         client.handshake.headers.authorization?.replace(/^Bearer\s+/i, '');
       if (typeof token !== 'string' || !token) throw new Error('Missing token');
-      const claims = await this.jwt.verifyAsync<{ sub: string }>(token);
+      const claims = await this.jwt.verifyAsync<{ sub: string; exp?: number }>(token);
       if (!claims.sub || !(await this.matches.canConnect(claims.sub))) {
         throw new Error('Inactive account');
       }
+      if (!claims.exp || claims.exp * 1000 <= Date.now()) throw new Error('Expired token');
       client.data.userId = claims.sub;
+      client.data.expiryTimer = setTimeout(
+        () => client.disconnect(true),
+        claims.exp * 1000 - Date.now(),
+      );
     } catch {
       client.disconnect(true);
     }
   }
 
-  handleDisconnect(_client: Socket) {}
+  handleDisconnect(client: Socket) {
+    const timer = client.data.expiryTimer as NodeJS.Timeout | undefined;
+    if (timer) clearTimeout(timer);
+  }
 
   @SubscribeMessage('match:join')
   async joinMatch(@ConnectedSocket() client: Socket, @MessageBody() payload: { matchId?: string }) {
