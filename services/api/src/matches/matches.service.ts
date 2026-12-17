@@ -59,9 +59,6 @@ export class MatchesService {
     await this.assertActiveMember(matchId, userId);
     const limit = query.limit === undefined ? 30 : Number(query.limit);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException('Limit must be between 1 and 100');
-    if (query.before && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(query.before)) {
-      throw new BadRequestException('Invalid message cursor');
-    }
     const result = await this.db.query(
       `SELECT id, sender_user_id AS "senderUserId", body, created_at AS "createdAt"
        FROM chat_messages
