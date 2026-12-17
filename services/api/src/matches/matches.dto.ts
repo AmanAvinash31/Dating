@@ -18,6 +18,10 @@ export class MessageQueryDto {
   before?: string;
 
   @IsOptional()
+  @IsUUID()
+  beforeId?: string;
+
+  @IsOptional()
   @IsString()
   limit?: string;
 }
