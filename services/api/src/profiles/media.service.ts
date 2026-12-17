@@ -199,6 +199,7 @@ export class MediaService {
     const client = await this.db.connect();
     try {
       await client.query('BEGIN');
+      await client.query('SELECT id FROM app_users WHERE id = $1 FOR UPDATE', [userId]);
       const found = await client.query(
         `SELECT id FROM profile_photos
          WHERE id = $1 AND user_id = $2
@@ -248,7 +249,16 @@ export class MediaService {
     }
 
     if (objectKey && this.s3 && this.bucket) {
-      await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: objectKey }));
+      try {
+        await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: objectKey }));
+      } catch {
+        await this.db.query(
+          `INSERT INTO media_cleanup_jobs (object_key, reason)
+           VALUES ($1, 'profile_photo_deleted')
+           ON CONFLICT (object_key) DO NOTHING`,
+          [objectKey],
+        );
+      }
     }
     return { photoId, deleted: true };
   }
