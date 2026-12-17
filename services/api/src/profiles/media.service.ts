@@ -41,6 +41,29 @@ export class MediaService {
     );
     return { photoId: inserted.rows[0].id, uploadUrl, method: 'PUT', requiredHeaders: { 'Content-Type': dto.contentType }, expiresInSeconds: 300, moderationStatus: 'pending' };
   }
+  async createApprovedPhotoUrls(photoIds: string[]) {
+    if (!photoIds.length || !this.s3 || !this.bucket) return new Map<string, string>();
+
+    const approved = await this.db.query(
+      `SELECT id, object_key FROM profile_photos
+       WHERE id = ANY($1::uuid[])
+         AND moderation_status = 'approved'
+         AND uploaded_at IS NOT NULL`,
+      [photoIds],
+    );
+    const entries = await Promise.all(
+      approved.rows.map(async (photo) => {
+        const url = await getSignedUrl(
+          this.s3!,
+          new GetObjectCommand({ Bucket: this.bucket, Key: photo.object_key }),
+          { expiresIn: 300 },
+        );
+        return [photo.id as string, url] as const;
+      }),
+    );
+    return new Map(entries);
+  }
+
   async finalizePhotoUpload(userId: string, photoId: string) {
     if (!this.s3 || !this.bucket) {
       throw new ServiceUnavailableException('Photo storage is not configured');
