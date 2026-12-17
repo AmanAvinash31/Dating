@@ -33,6 +33,7 @@ class _ProfilePhotosScreenState extends State<ProfilePhotosScreen> {
   }
 
   Future<void> _loadPhotos() async {
+    if (!mounted) return;
     setState(() {
       _loadingPhotos = true;
       _error = null;
