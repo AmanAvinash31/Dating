@@ -91,4 +91,29 @@ describe('MatchesService', () => {
       .rejects.toThrow('Message cannot be empty');
     expect(query).not.toHaveBeenCalled();
   });
+  it('stores a member safety report and prevents self-reporting', async () => {
+    const reportedUserId = '33333333-3333-4333-8333-333333333333';
+    query
+      .mockResolvedValueOnce({ rows: [{ id: reportedUserId }] })
+      .mockResolvedValueOnce({ rows: [{ id: '44444444-4444-4444-8444-444444444444' }] });
+
+    const result = await service.reportUser(userId, {
+      userId: reportedUserId,
+      category: 'scam',
+      description: 'Suspicious payment request',
+    });
+
+    expect(result.reported).toBe(true);
+    expect(query.mock.calls[1][1]).toEqual([
+      userId,
+      reportedUserId,
+      'scam',
+      'Suspicious payment request',
+    ]);
+    await expect(service.reportUser(userId, {
+      userId,
+      category: 'other',
+    })).rejects.toThrow('You cannot report your own account');
+  });
+
 });
