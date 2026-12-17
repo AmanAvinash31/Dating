@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import 'chat_realtime_client.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
@@ -28,19 +29,35 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _loading = true;
   bool _sending = false;
   String? _error;
+  late final ChatRealtimeClient _realtime;
 
   Options get _authOptions => Options(headers: {'Authorization': 'Bearer ${widget.accessToken}'});
 
   @override
   void initState() {
     super.initState();
+    _realtime = ChatRealtimeClient();
     _loadMessages();
+    final token = ApiClient.instance.accessToken ?? widget.accessToken;
+    _realtime.connect(
+      matchId: widget.matchId,
+      accessToken: token,
+      onMessage: (message) {
+        if (!mounted) return;
+        final exists = _messages.any((item) => item['id'] == message['id']);
+        if (!exists) {
+          setState(() => _messages.add(message));
+          _scrollToBottom();
+        }
+      },
+    );
   }
 
   @override
   void dispose() {
     _composer.dispose();
     _scroll.dispose();
+    _realtime.dispose();
     super.dispose();
   }
 
@@ -79,8 +96,11 @@ class _ChatScreenState extends State<ChatScreen> {
         data: {'body': body},
       );
       if (!mounted) return;
+      final sentMessage = Map<String, dynamic>.from(response.data as Map);
       setState(() {
-        _messages.add(Map<String, dynamic>.from(response.data as Map));
+        if (!_messages.any((item) => item['id'] == sentMessage['id'])) {
+          _messages.add(sentMessage);
+        }
         _composer.clear();
       });
       _scrollToBottom();
