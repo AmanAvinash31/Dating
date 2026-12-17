@@ -9,5 +9,6 @@ import { MediaService } from './media.service';
   imports: [AuthModule],
   controllers: [ProfilesController],
   providers: [ProfilesService, PreferencesService, MediaService],
+  exports: [MediaService],
 })
 export class ProfilesModule {}
