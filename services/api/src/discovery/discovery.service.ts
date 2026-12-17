@@ -29,19 +29,6 @@ export class DiscoveryService {
       throw new BadRequestException('Invalid discovery cursor');
     }
 
-    const actor = await this.db.query(
-      `SELECT status, email_verified_at, age_assurance_status, date_of_birth
-       FROM app_users WHERE id = $1`,
-      [userId],
-    );
-    const account = actor.rows[0];
-    if (!account || account.status !== 'active' || !account.email_verified_at) {
-      throw new ForbiddenException('Verify and activate your account before using discovery');
-    }
-    if (account.age_assurance_status !== 'verified' || !account.date_of_birth) {
-      throw new ForbiddenException('Complete age assurance before using discovery');
-    }
-
     const result = await this.db.query(
       `SELECT p.user_id AS "userId", p.display_name AS "displayName",
               p.bio, p.gender_identity AS "genderIdentity",
