@@ -113,7 +113,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(26, 10, 26, 36),
               child: _submitted
-                  ? _VerificationPending(\n                      email: _email.text.trim(),\n                      onResend: _resendVerification,\n                      resending: _resending,\n                      resendMessage: _resendMessage,\n                    )
+                  ? _VerificationPending(
+                      email: _email.text.trim(),
+                      onResend: _resendVerification,
+                      resending: _resending,
+                      resendMessage: _resendMessage,
+                    )
                   : Form(
                       key: _formKey,
                       child: Column(
