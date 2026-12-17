@@ -1,0 +1,26 @@
+import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { Throttle } from '@nestjs/throttler';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { ReviewPhotoDto } from './moderation.dto';
+import { ModerationService } from './moderation.service';
+import { StaffGuard } from './staff.guard';
+
+type StaffRequest = Request & { user: { sub: string } };
+
+@Controller('admin/moderation')
+@UseGuards(JwtAuthGuard, StaffGuard)
+export class ModerationController {
+  constructor(private readonly moderation: ModerationService) {}
+
+  @Get('photos/pending')
+  pendingPhotos() {
+    return this.moderation.pendingPhotos();
+  }
+
+  @Post('photos/review')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  reviewPhoto(@Req() request: StaffRequest, @Body() dto: ReviewPhotoDto) {
+    return this.moderation.reviewPhoto(request.user.sub, dto);
+  }
+}
