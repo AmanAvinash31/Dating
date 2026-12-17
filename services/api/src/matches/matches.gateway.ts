@@ -19,7 +19,9 @@ export class MatchesGateway implements OnGatewayConnection, OnGatewayDisconnect 
         client.handshake.headers.authorization?.replace(/^Bearer\s+/i, '');
       if (typeof token !== 'string' || !token) throw new Error('Missing token');
       const claims = await this.jwt.verifyAsync<{ sub: string }>(token);
-      if (!claims.sub) throw new Error('Invalid token');
+      if (!claims.sub || !(await this.matches.canConnect(claims.sub))) {
+        throw new Error('Inactive account');
+      }
       client.data.userId = claims.sub;
     } catch {
       client.disconnect(true);
